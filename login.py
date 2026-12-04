@@ -1,19 +1,53 @@
 """CRISP sign-in and account registration screens."""
 
 import hmac
+import os
 import streamlit as st
 
 from components import user_accounts
 
 
-def _configured_credentials():
-    """Read the one active reviewer account from Streamlit Cloud Secrets."""
+def _credential_for(username):
+    """Find a configured password in supported Streamlit Secrets formats."""
+    username = str(username or "").strip()
+    if not username:
+        return None
+
+    # Preferred flat format: username = "password".
     try:
-        auth = st.secrets["auth"]
-        username = str(auth["username"]).strip()
-        password = str(auth["password"])
-        if username and password:
-            return username, password
+        value = st.secrets.get(username)
+        if isinstance(value, str) and value:
+            return value
+    except Exception:
+        pass
+
+    # Backward-compatible formats: [passwords], [users], or [auth].
+    for section_name in ("passwords", "users"):
+        try:
+            section = st.secrets.get(section_name, {})
+            value = section.get(username) if hasattr(section, "get") else None
+            if isinstance(value, str) and value:
+                return value
+        except Exception:
+            continue
+
+    try:
+        auth = st.secrets.get("auth", {})
+        if (
+            hasattr(auth, "get")
+            and str(auth.get("username", "")).strip().casefold() == username.casefold()
+        ):
+            configured_password = str(auth.get("password", ""))
+            return configured_password or None
+    except Exception:
+        pass
+
+    # Environment variable fallback for hosts that inject secrets as env vars.
+    try:
+        env_username = os.getenv("CRISP_USERNAME", "").strip()
+        env_password = os.getenv("CRISP_PASSWORD", "")
+        if env_username and env_username.casefold() == username.casefold() and env_password:
+            return env_password
     except Exception:
         pass
     return None
@@ -51,12 +85,10 @@ def _login_form():
         submitted = st.form_submit_button("Sign In", type="primary", use_container_width=True)
     if not submitted:
         return False
-    configured_credentials = _configured_credentials()
-    expected_username, expected_password = configured_credentials or ("", "")
+    expected_password = _credential_for(username)
     if (
-        not configured_credentials
+        not expected_password
         or not password
-        or not hmac.compare_digest(username.strip().casefold(), expected_username.casefold())
         or not hmac.compare_digest(password.encode("utf-8"), expected_password.encode("utf-8"))
     ):
         st.error("Username or password is incorrect, or the account is inactive.")
