@@ -1,7 +1,10 @@
 """CRISP sign-in and account registration screens."""
 
 import hmac
+import json
+from pathlib import Path
 import streamlit as st
+import streamlit.components.v1 as components
 
 from components import user_accounts
 
@@ -42,15 +45,39 @@ AUTH_CSS = """
 """
 
 
+def _remembered_username():
+    """Load the optional username preference from this local installation."""
+    path = Path(__file__).resolve().parent / ".streamlit" / "remembered_username.json"
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        return str(value.get("username", ""))[:40] if isinstance(value, dict) else ""
+    except (OSError, ValueError, TypeError):
+        return ""
+
+
+def _save_remembered_username(username):
+    path = Path(__file__).resolve().parent / ".streamlit" / "remembered_username.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if username:
+        path.write_text(json.dumps({"username": username}), encoding="utf-8")
+    else:
+        path.unlink(missing_ok=True)
+
+
 def _login_form():
+    if "remember_username" not in st.session_state:
+        st.session_state.remember_username = bool(_remembered_username())
+    if "auth_login_username" not in st.session_state:
+        st.session_state.auth_login_username = _remembered_username()
     with st.form("crisp_login_form", clear_on_submit=False):
         st.markdown('<div class="auth-card-marker"></div><div class="auth-heading"><h1>Welcome to CRISP V1.0 (Beta Version)</h1><p>Sign in to access your workspace</p></div>', unsafe_allow_html=True)
         username = st.text_input("Username", placeholder="Enter your username", key="auth_login_username")
-        show_password = st.checkbox("Show password", key="auth_login_show_password")
-        password = st.text_input("Password", placeholder="Enter your password", type="default" if show_password else "password", key="auth_login_password")
+        remember_username = st.checkbox("Remember me on this device", key="remember_username")
+        password = st.text_input("Password", placeholder="Enter your password", type="password", key="auth_login_password")
         submitted = st.form_submit_button("Sign In", type="primary", use_container_width=True)
     if not submitted:
         return False
+    _save_remembered_username(username.strip() if remember_username else "")
     configured_credentials = _configured_credentials()
     expected_username, expected_password = configured_credentials or ("", "")
     if (

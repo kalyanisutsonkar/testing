@@ -19,6 +19,7 @@ def logout_user():
         "auth_login_username",
         "auth_login_password",
         "auth_login_show_password",
+        "remember_username",
     ):
         st.session_state.pop(key, None)
 

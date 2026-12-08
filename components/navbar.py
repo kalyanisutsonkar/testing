@@ -30,7 +30,7 @@ def _match_nav(target):
     return None
 
 
-def _render_reference_navbar(selected_nav="CRISP Overview", dark_mode=False):
+def _render_reference_navbar(selected_nav="CRISP Overview", dark_mode=False, module_launched=False):
     items = [
         ("CRISP Overview", "CRISP<br>Overview", "home", "top-1"),
         ("Intended Users & Applications", "Intended Users &amp;<br>Applications", "", "top-2"),
@@ -41,7 +41,7 @@ def _render_reference_navbar(selected_nav="CRISP Overview", dark_mode=False):
     ]
     links = []
     for label, display, icon, position in items:
-        active = _match_nav(label) == _match_nav(selected_nav)
+        active = not module_launched and _match_nav(label) == _match_nav(selected_nav)
         active_class = " active" if active else ""
         icon_html = (
             f'<span class="crisp-nav-home"><img src="{HOME_ICON}" alt="" /></span>'
@@ -54,7 +54,10 @@ def _render_reference_navbar(selected_nav="CRISP Overview", dark_mode=False):
         )
     links_html = "".join(links)
     module_active = " active" if selected_nav and ("module" in selected_nav.lower() or "risk" in selected_nav.lower()) else ""
-    modules_href = f'?nav={quote("CRISP Modules", safe="")}'
+    # Launch in this Streamlit tab and use the dedicated launch route. A nav
+    # link can be opened as a separate browser tab, which creates a fresh
+    # Streamlit session and shows the disclaimer again.
+    modules_href = '?launch=1'
     brand_html = (
         f'<div class="crisp-nav-brand" aria-label="CRISP">'
         f'<img class="crisp-nav-logo crisp-nav-logo-light" src="{NAV_LOGO}" alt="CRISP — Contaminated Site Risk Intelligence and Site Prioritization Engine" />'
@@ -161,7 +164,7 @@ def _render_reference_navbar(selected_nav="CRISP Overview", dark_mode=False):
     <nav class="crisp-reference-navbar{theme_class}" aria-label="CRISP navigation">
       {brand_html}
       {links_html}
-      <a class="crisp-nav-modules{module_active}" href="{modules_href}" aria-label="Launch CRISP Software" title="Launch CRISP Software"><span aria-hidden="true">⚗</span><span>Launch CRISP Modules</span></a>
+      <a class="crisp-nav-modules crisp-nav-launch{module_active}" href="{modules_href}" aria-label="Launch CRISP Software" title="Launch CRISP Software"><span aria-hidden="true">⚗</span><span>Launch CRISP Modules</span></a>
       {theme_button}
     </nav>
     """
@@ -189,7 +192,6 @@ def render_navbar():
     if launch_requested:
         st.session_state.account_view = None
         st.session_state.software_launched = True
-        st.session_state.terms_accepted = False
         st.session_state.active_crisp_module = "Module 1"
         st.session_state.current_nav = "An Evolving Initiative"
         st.session_state.top_nav_radio = "An Evolving Initiative"
@@ -234,7 +236,6 @@ def render_navbar():
         elif event_type == "launch":
             st.session_state.account_view = None
             st.session_state.software_launched = True
-            st.session_state.terms_accepted = False
             st.session_state.active_crisp_module = "Module 1"
             st.session_state.current_nav = "An Evolving Initiative"
             st.session_state.top_nav_radio = "An Evolving Initiative"
@@ -258,7 +259,11 @@ def render_navbar():
         selected_nav = _match_nav(st.session_state.get("current_nav")) or NAV_ITEMS[0]
 
     dark_mode = bool(st.session_state.get("dark_mode", False))
-    nav_event = _render_reference_navbar(selected_nav, dark_mode=dark_mode)
+    nav_event = _render_reference_navbar(
+        selected_nav,
+        dark_mode=dark_mode,
+        module_launched=st.session_state.get("software_launched", False),
+    )
     if isinstance(nav_event, dict):
         event_type = nav_event.get("type")
         if event_type in {"theme", "account"} or apply_nav_event(nav_event):
