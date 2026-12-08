@@ -42,7 +42,10 @@ def compute_risk(user_inputs, m_soil, p_soil_ing, m_water, effective_site_id="CR
         c_name = item["name"]
         c_conc = item["conc"]
         evaluated_chems.append(c_name)
-        tox = TOXICITY_DATABASE.get(c_name, {"rfd": 0.001, "rfc": None, "sf": None})
+        tox = TOXICITY_DATABASE.get(c_name, {})
+        rfd = tox.get("rfd")
+        if rfd is None or float(rfd) <= 0:
+            raise ValueError(f"No valid oral RfD is available for {c_name}.")
 
         # Intake dose calculations
         if m_soil and p_soil_ing:
@@ -55,8 +58,7 @@ def compute_risk(user_inputs, m_soil, p_soil_ing, m_water, effective_site_id="CR
                 "Air inhalation and dermal exposure require route-specific inputs and toxicity values."
             )
 
-        rfd = tox["rfd"] if tox.get("rfd") else 0.001
-        hq = cdi_oral / rfd if rfd > 0 else 0.0
+        hq = cdi_oral / float(rfd)
         combined_hi += hq
 
         # Carcinogenic risk
@@ -65,7 +67,7 @@ def compute_risk(user_inputs, m_soil, p_soil_ing, m_water, effective_site_id="CR
             cr = (cdi_oral * (AT_nc / AT_c)) * oral_sf
             combined_cr += cr
         else:
-            cr = 0.0
+            cr = None
 
         eval_details.append({
             "chem": c_name,
@@ -74,18 +76,22 @@ def compute_risk(user_inputs, m_soil, p_soil_ing, m_water, effective_site_id="CR
             "hq": hq,
             "cr": cr,
             "rfd": rfd,
-            "sf": oral_sf
+            "sf": oral_sf,
+            "cr_assessed": oral_sf is not None,
         })
 
     dominant_medium = "Soil" if m_soil else ("Water" if m_water else "Air")
     priority_score = min(100.0, (combined_hi * 20.0) + (combined_cr * 1e5))
-    max_cr = max([r['cr'] for r in eval_details]) if eval_details else combined_cr
+    max_cr = max((r['cr'] or 0.0 for r in eval_details), default=combined_cr)
+    cr_unassessed = sorted(r["chem"] for r in eval_details if not r["cr_assessed"])
 
     return {
         "site_id": effective_site_id,
         "combined_hi": combined_hi,
         "combined_cr": combined_cr,
         "max_cr": max_cr,
+        "cr_assessed": not cr_unassessed,
+        "cr_unassessed_chemicals": cr_unassessed,
         "priority_score": priority_score,
         "details": eval_details,
         "evaluated_chems": list(dict.fromkeys(evaluated_chems)),
@@ -117,6 +123,7 @@ def compute_risk_multi_medium(inputs_by_medium, active_media, effective_site_id=
     total_hi = 0.0
     total_cr = 0.0
     chemical_totals = {}
+    cr_unassessed = set()
 
     for medium in ("soil", "water"):
         if medium not in active:
@@ -134,16 +141,21 @@ def compute_risk_multi_medium(inputs_by_medium, active_media, effective_site_id=
             cdi_nc = concentration * intake_rates[medium] * ir_factor * EF * ED / (BW * AT_nc)
             hq = cdi_nc / float(rfd)
             oral_sf = _oral_slope_factor(name, tox)
-            cr = (cdi_nc * (AT_nc / AT_c) * oral_sf) if oral_sf else 0.0
+            cr = (cdi_nc * (AT_nc / AT_c) * oral_sf) if oral_sf else None
             total_hi += hq
-            total_cr += cr
+            if cr is not None:
+                total_cr += cr
+            else:
+                cr_unassessed.add(name)
             aggregate = chemical_totals.setdefault(name, {"chem": name, "hq": 0.0, "cr": 0.0})
             aggregate["hq"] += hq
-            aggregate["cr"] += cr
+            if cr is not None:
+                aggregate["cr"] += cr
             details.append({
                 "chem": name, "medium": medium.title(), "conc": concentration,
                 "dose": cdi_nc, "hq": hq, "cr": cr, "rfd": float(rfd),
-                "sf": oral_sf, "non_oral_sf_ignored": bool(tox.get("sf") and not oral_sf),
+                "sf": oral_sf, "cr_assessed": oral_sf is not None,
+                "non_oral_sf_ignored": bool(tox.get("sf") and not oral_sf),
             })
 
     if "water" in active and water_dermal:
@@ -192,12 +204,16 @@ def compute_risk_multi_medium(inputs_by_medium, active_media, effective_site_id=
             dermal_hq = dose_info["dad_mg_kg_day"] / rfd_absorbed
             oral_sf = _oral_slope_factor(name, tox)
             sf_absorbed = (oral_sf / absgi) if oral_sf else None
-            dermal_cr = (dose_info_c["dad_mg_kg_day"] * sf_absorbed) if sf_absorbed else 0.0
+            dermal_cr = (dose_info_c["dad_mg_kg_day"] * sf_absorbed) if sf_absorbed else None
             total_hi += dermal_hq
-            total_cr += dermal_cr
+            if dermal_cr is not None:
+                total_cr += dermal_cr
+            else:
+                cr_unassessed.add(name)
             aggregate = chemical_totals.setdefault(name, {"chem": name, "hq": 0.0, "cr": 0.0})
             aggregate["hq"] += dermal_hq
-            aggregate["cr"] += dermal_cr
+            if dermal_cr is not None:
+                aggregate["cr"] += dermal_cr
             details.append({
                 "chem": name, "medium": "Water dermal", "conc": concentration,
                 "dose": dose_info["dad_mg_kg_day"], "hq": dermal_hq,
@@ -213,21 +229,28 @@ def compute_risk_multi_medium(inputs_by_medium, active_media, effective_site_id=
         if air_inhalation:
             rfc = tox.get("rfc")
             iur = item.get("iur", tox.get("iur"))
-            if rfc is None or float(rfc) <= 0 or iur is None or float(iur) <= 0:
-                raise ValueError(f"Both a valid RfC and IUR are required for Air contaminant {name}.")
+            if rfc is None or float(rfc) <= 0:
+                raise ValueError(f"A valid inhalation RfC is required for Air contaminant {name}.")
+            if iur is not None and float(iur) <= 0:
+                iur = None
             ec_nc = concentration * float(air_et_hours) * EF * ED / (ED * 365.0 * 24.0)
             ec_c_ug = concentration * float(air_et_hours) * EF * ED / (70.0 * 365.0 * 24.0) * 1000.0
             hq = ec_nc / float(rfc)
-            cr = ec_c_ug * float(iur)
+            cr = ec_c_ug * float(iur) if iur is not None else None
             total_hi += hq
-            total_cr += cr
+            if cr is not None:
+                total_cr += cr
+            else:
+                cr_unassessed.add(name)
             aggregate = chemical_totals.setdefault(name, {"chem": name, "hq": 0.0, "cr": 0.0})
             aggregate["hq"] += hq
-            aggregate["cr"] += cr
+            if cr is not None:
+                aggregate["cr"] += cr
             details.append({
                 "chem": name, "medium": "Air", "conc": concentration,
                 "dose": ec_nc, "ec_nc": ec_nc, "ec_c_ug": ec_c_ug,
-                "hq": hq, "cr": cr, "rfc": float(rfc), "iur": float(iur),
+                "hq": hq, "cr": cr, "rfc": float(rfc), "iur": float(iur) if iur is not None else None,
+                "cr_assessed": iur is not None,
             })
         if air_dermal:
             particle_conc = item.get("air_dermal_particle_conc")
@@ -248,6 +271,8 @@ def compute_risk_multi_medium(inputs_by_medium, active_media, effective_site_id=
         "max_cr": max_cr, "priority_score": priority_score, "details": details,
         "chemical_totals": list(chemical_totals.values()),
         "evaluated_chems": list(dict.fromkeys(item["chem"] for item in details)),
+        "cr_assessed": not cr_unassessed,
+        "cr_unassessed_chemicals": sorted(cr_unassessed),
         "active_media": [medium.title() for medium in ("soil", "water", "air") if medium in active],
         "dominant_medium": " + ".join(medium.title() for medium in ("soil", "water", "air") if medium in active),
     }
@@ -316,12 +341,17 @@ def compute_stochastic_monte_carlo(
     N = int(n_iterations)
 
     # 1. Contaminant concentration, C ~ Lognormal(mean, sd)
-    m_c = max(float(c_mean), 1e-6)
-    s_c = max(float(c_sd), 1e-6)
-    v_c = s_c**2
-    sig_c = np.sqrt(np.log(1.0 + v_c / (m_c**2)))
-    mu_c = np.log(m_c) - 0.5 * (sig_c**2)
-    C_sim = rng.lognormal(mu_c, sig_c, N)
+    m_c = float(c_mean)
+    s_c = float(c_sd)
+    if not np.isfinite(m_c) or m_c <= 0 or not np.isfinite(s_c) or s_c < 0:
+        raise ValueError("Concentration mean must be positive and standard deviation non-negative.")
+    if s_c == 0:
+        C_sim = np.full(N, m_c)
+    else:
+        v_c = s_c**2
+        sig_c = np.sqrt(np.log(1.0 + v_c / (m_c**2)))
+        mu_c = np.log(m_c) - 0.5 * (sig_c**2)
+        C_sim = rng.lognormal(mu_c, sig_c, N)
 
     # 2. Ingestion rate, IR ~ Lognormal(mean, sd)
     m_ir = max(float(ir_mean), 1e-6)
@@ -357,7 +387,9 @@ def compute_stochastic_monte_carlo(
         EF_sim = shared_exposure_samples["ef"]
         ED_sim = shared_exposure_samples["ed"]
 
-    rfd_val = float(rfd) if float(rfd) > 0 else 0.0005
+    rfd_val = float(rfd)
+    if not np.isfinite(rfd_val) or rfd_val <= 0:
+        raise ValueError("A valid oral RfD is required for stochastic ingestion risk.")
     sf_val = float(sf) if sf is not None and np.isfinite(float(sf)) and float(sf) > 0 else 0.0
 
     # Iteration formulas for i = 1 to 10,000
@@ -390,7 +422,8 @@ def compute_stochastic_monte_carlo(
     exc_cr_cpcb = float(np.mean(CR_sim > 1e-5) * 100.0)
     exc_cr_usepa = float(np.mean(CR_sim > 1e-4) * 100.0)
 
-    tox_scores = get_s_toxicity_score(p95_hq, p95_cr)
+    cr_assessed = sf_val > 0
+    tox_scores = get_s_toxicity_score(p95_hq, p95_cr) if cr_assessed else None
 
     return {
         "chem_name": chem_name,
@@ -406,6 +439,7 @@ def compute_stochastic_monte_carlo(
         "exc_cr_usepa": exc_cr_usepa,
         "sim_hq": HQ_sim,
         "sim_cr": CR_sim,
+        "cr_assessed": cr_assessed,
         "s_toxicity": tox_scores
     }
 
@@ -486,6 +520,7 @@ def compute_stochastic_monte_carlo_multi_medium(
     child_seeds = np.random.SeedSequence(random_seed + 1).spawn(sum(len(chems_by_medium.get(m, [])) for m in active_media) + len(active_media))
     seed_index = 0
     per_chem = []
+    cr_unassessed = set()
     total_hi_sim = np.zeros(N)
     total_cr_sim = np.zeros(N)
     deterministic_hi = 0.0
@@ -521,6 +556,8 @@ def compute_stochastic_monte_carlo_multi_medium(
             seed_index += 1
             result["medium"] = medium.title()
             per_chem.append(result)
+            if not result.get("cr_assessed", False):
+                cr_unassessed.add(name)
             total_hi_sim += result["sim_hq"]
             total_cr_sim += result["sim_cr"]
             deterministic_hi += result["det_hq"]
@@ -543,21 +580,31 @@ def compute_stochastic_monte_carlo_multi_medium(
             tox = TOXICITY_DATABASE.get(name, {})
             rfc = tox.get("rfc")
             iur = item.get("iur", tox.get("iur"))
-            if rfc is None or float(rfc) <= 0 or iur is None or float(iur) <= 0:
-                raise ValueError(f"Both a valid RfC and IUR are required for Air contaminant {name}.")
-            c_mean, c_sd = max(float(item["c_mean"]), 1e-12), max(float(item["c_sd"]), 1e-12)
-            c_sigma = np.sqrt(np.log1p((c_sd ** 2) / (c_mean ** 2)))
-            c_mu = np.log(c_mean) - 0.5 * c_sigma ** 2
-            c_sim = air_rng.lognormal(c_mu, c_sigma, N)
+            if rfc is None or float(rfc) <= 0:
+                raise ValueError(f"A valid inhalation RfC is required for Air contaminant {name}.")
+            if iur is not None and float(iur) <= 0:
+                iur = None
+            c_mean, c_sd = float(item["c_mean"]), float(item["c_sd"])
+            if not np.isfinite(c_mean) or c_mean <= 0 or not np.isfinite(c_sd) or c_sd < 0:
+                raise ValueError(f"Air concentration mean must be positive and SD non-negative for {name}.")
+            if c_sd == 0:
+                c_sim = np.full(N, c_mean)
+            else:
+                c_sigma = np.sqrt(np.log1p((c_sd ** 2) / (c_mean ** 2)))
+                c_mu = np.log(c_mean) - 0.5 * c_sigma ** 2
+                c_sim = air_rng.lognormal(c_mu, c_sigma, N)
             ec_nc_sim = c_sim * air_et * shared_ef * shared_ed / (shared_ed * 365.0 * 24.0)
             ec_c_ug_sim = c_sim * air_et * shared_ef * shared_ed / (70.0 * 365.0 * 24.0) * 1000.0
             hq_sim = ec_nc_sim / float(rfc)
-            cr_sim = ec_c_ug_sim * float(iur)
+            cr_sim = ec_c_ug_sim * float(iur) if iur is not None else np.zeros(N)
 
             det_c = c_mean
             det_ef = ef_mode_val
             det_hq = (det_c * det_et * det_ef * det_ed / (det_ed * 365.0 * 24.0)) / float(rfc)
-            det_cr = (det_c * det_et * det_ef * det_ed / (70.0 * 365.0 * 24.0) * 1000.0) * float(iur)
+            det_cr = ((det_c * det_et * det_ef * det_ed / (70.0 * 365.0 * 24.0) * 1000.0) * float(iur)) if iur is not None else 0.0
+            cr_assessed = iur is not None
+            if not cr_assessed:
+                cr_unassessed.add(name)
             per_chem.append({
                 "chem_name": name, "medium": "Air", "n_iterations": N,
                 "det_hq": float(det_hq), "p50_hq": float(np.percentile(hq_sim, 50)),
@@ -568,7 +615,8 @@ def compute_stochastic_monte_carlo_multi_medium(
                 "exc_cr_cpcb": float(np.mean(cr_sim > 1e-5) * 100.0),
                 "exc_cr_usepa": float(np.mean(cr_sim > 1e-4) * 100.0),
                 "sim_hq": hq_sim, "sim_cr": cr_sim,
-                "s_toxicity": get_s_toxicity_score(float(np.percentile(hq_sim, 95)), float(np.percentile(cr_sim, 95))),
+                "cr_assessed": cr_assessed,
+                "s_toxicity": get_s_toxicity_score(float(np.percentile(hq_sim, 95)), float(np.percentile(cr_sim, 95))) if cr_assessed else None,
             })
             total_hi_sim += hq_sim
             total_cr_sim += cr_sim
@@ -602,9 +650,13 @@ def compute_stochastic_monte_carlo_multi_medium(
         "combined_cr": {"det": deterministic_cr, "p50": p50_cr, "p95": p95_cr,
                         "exc_cpcb": float(np.mean(total_cr_sim > 1e-5) * 100.0),
                         "exc_usepa": float(np.mean(total_cr_sim > 1e-4) * 100.0)},
-        "combined_s_toxicity": get_s_toxicity_score(p95_hi, p95_cr),
+        "combined_s_toxicity": (
+            get_s_toxicity_score(p95_hi, p95_cr) if not cr_unassessed else None
+        ),
         "sim_hi": total_hi_sim, "sim_cr": total_cr_sim,
         "active_media": [m.title() for m in active_media],
+        "cr_assessed": not cr_unassessed,
+        "cr_unassessed_chemicals": sorted(cr_unassessed),
     }
     child_seeds = np.random.SeedSequence(43).spawn(len(chems_list))
     for chem_idx, item in enumerate(chems_list):

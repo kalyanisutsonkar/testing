@@ -1,5 +1,6 @@
 __pycache__/
 .streamlit/secrets.toml
+data/cpcb_station_snapshot.json
 crisp_users.sqlite3
 crisp_users.sqlite3-*
 *.py[cod]

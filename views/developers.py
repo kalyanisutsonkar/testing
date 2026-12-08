@@ -61,6 +61,8 @@ def render():
       .developers-page .developers-institution-copy:nth-of-type(3) {{ animation-delay:.5s; }}
       .developers-page .developers-institution-copy:nth-of-type(4) {{ animation-delay:.6s; }}
       .developers-page .developers-institution-copy:nth-of-type(5) {{ animation-delay:.7s; }}
+      @media(max-width:1300px) {{ .developers-page .developers-team {{ grid-template-columns:repeat(3,minmax(0,1fr)) !important; }} }}
+      @media(max-width:760px) {{ .developers-page .developers-team {{ grid-template-columns:repeat(2,minmax(0,1fr)) !important; }} .developers-page .developers-team-card:last-child {{ grid-column:1 / -1; width:calc(50% - 7px); justify-self:center; }} }}
       @media(prefers-reduced-motion:reduce) {{ .developers-page *, .developers-page *::before, .developers-page *::after {{ animation:none !important; transition:none !important; }} }}
     </style>
     <div class="apple-card developers-page" style="margin-top:8px;">
@@ -70,7 +72,7 @@ def render():
             </h1>
             <span class="pill-safe" style="font-size:0.80rem; font-weight:700;">Version 1.0</span>
         </div>
-        <div class="card-subtitle developers-intro" style="margin-bottom:14px; text-align:justify;">
+        <div class="card-subtitle developers-intro" style="margin-bottom:14px; text-align:left;">
           <p> An integrated scientific decision-support system developed by CSIR–National Environmental Engineering Research Institute (CSIR-NEERI), Nagpur, in collaborative partnership with National Institute of Technology Calicut (NIT Calicut).</p>
         </div>
         <div class="card-divider" style="margin:12px 0 16px 0;"></div>
@@ -123,7 +125,7 @@ def render():
             </div>
         </div>
 
-        <p class="developers-summary" style="text-align:justify; margin-bottom:16px;">
+        <p class="developers-summary" style="text-align:left; margin-bottom:16px;">
             The initiative brings together scientific expertise in environmental engineering, contaminated-site assessment and computational risk assessment to develop an integrated decision-support platform for human health risk assessment and risk-based prioritisation of contaminated sites.
             The platform is envisaged as an evolving scientific software resource, with further enhancements and additional functionalities planned through subsequent versions.
         </p>
@@ -144,22 +146,22 @@ def render():
             <!-- 3 Images right below heading -->
             <div class="developers-gallery">{neeri_gallery_html}</div>
             
-            <p class="developers-institution-copy" style="text-align:justify; margin-bottom:10px;">
+            <p class="developers-institution-copy" style="text-align:left; margin-bottom:10px;">
                 The <b>CSIR – National Environmental Engineering Research Institute (CSIR-NEERI)</b>, Nagpur, is a constituent laboratory of the Council of Scientific and Industrial Research (CSIR), functioning under the Ministry of Science and Technology, Government of India. The Institute was established in 1958 as the Central Public Health Engineering Research Institute (CPHERI), with its initial research activities focusing primarily on water supply, sewage disposal, communicable diseases, environmental hygiene and industrial pollution. Recognising the expanding scope of environmental challenges and the need for multidisciplinary research, the Institute was rechristened as the National Environmental Engineering Research Institute (NEERI) in 1974. Since its establishment, CSIR-NEERI has evolved into a multidisciplinary research institution with more than six decades of experience in environmental science and engineering. Its multidisciplinary research capabilities, specialised laboratory infrastructure and extensive field-based experience have established it as a major national centre of expertise in environmental assessment, pollution control and environmental management.
             </p>
-            <p class="developers-institution-copy" style="text-align:justify; margin-bottom:10px;">
+            <p class="developers-institution-copy" style="text-align:left; margin-bottom:10px;">
                 Over the years, CSIR-NEERI has undertaken extensive research and consultancy activities addressing diverse environmental challenges, including air and water pollution, wastewater treatment, industrial pollution control, solid and hazardous waste management, environmental impact assessment, environmental monitoring, ecological restoration and environmental risk assessment. The Institute has provided scientific and technical support to Central and State Government agencies, regulatory authorities, industries and other stakeholders through research investigations, technology development, environmental assessments and specialised consultancy assignments.
             </p>
-            <p class="developers-institution-copy" style="text-align:justify; margin-bottom:10px;">
+            <p class="developers-institution-copy" style="text-align:left; margin-bottom:10px;">
                 In the domain of solid and hazardous waste management, CSIR-NEERI has contributed to the development of environmentally sound approaches for waste characterisation, waste minimisation, treatment, recycling, utilisation and safe disposal. Its research and consultancy activities have also addressed issues associated with hazardous waste disposal, contaminated land, industrial pollution and the assessment of environmental impacts arising from improper waste management practices. These activities involve multidisciplinary approaches encompassing field investigations, environmental sampling and monitoring, laboratory-based contaminant characterisation, hydrogeological and environmental assessments, and evaluation of potential risks to human health and ecosystems.
             </p>
-            <p class="developers-institution-copy" style="text-align:justify; margin-bottom:10px;">
+            <p class="developers-institution-copy" style="text-align:left; margin-bottom:10px;">
                 CSIR-NEERI has extensive experience in the assessment, characterisation and remediation of contaminated sites, particularly those associated with industrial activities, hazardous waste disposal and legacy environmental contamination. Its work encompasses preliminary and detailed site investigations, soil and groundwater quality assessment, contaminant characterisation, environmental monitoring, evaluation of contaminant migration and development of appropriate remediation strategies. A notable example is its technical contribution to the large-scale remediation of mercury-contaminated soil at the former thermometer manufacturing facility in Kodaikanal, Tamil Nadu, involving the evaluation, development and implementation of soil washing and thermal retorting technologies. This project represents an important milestone in the application of scientific remediation technologies for legacy industrial contamination in India. Through such investigations and technology-oriented interventions, CSIR-NEERI has contributed to advancing the scientific and technical framework for contaminated-site assessment and remediation in the country.
             </p>
-            <p class="developers-institution-copy" style="text-align:justify; margin-bottom:10px;">
+            <p class="developers-institution-copy" style="text-align:left; margin-bottom:10px;">
                 CSIR-NEERI has also undertaken numerous contaminated-site assessment and remediation-related projects across different regions of the country, addressing contamination arising from industrial operations, hazardous waste disposal, chemical spills and legacy waste management practices. These assignments have involved site investigation, environmental sampling and monitoring, contaminant characterisation, delineation of contamination, human health and environmental risk assessment, and the formulation of appropriate remediation and management strategies. With its established research infrastructure, specialised analytical facilities and multidisciplinary scientific expertise, CSIR-NEERI continues to contribute to the development of scientific methodologies, technological interventions and decision-support approaches for addressing complex environmental problems in India.
             </p>
-            <p class="developers-institution-copy" style="text-align:justify; margin:0;">
+            <p class="developers-institution-copy" style="text-align:left; margin:0;">
                 The development of the <b>CRISP (Contaminated Site Risk Intelligence and Site Prioritization) Engine</b> is aligned with this broader institutional mandate of advancing scientific approaches for the assessment and management of environmental contamination.
             </p>
         </div>
@@ -173,16 +175,16 @@ def render():
             <!-- 3 Images right below heading -->
             <div class="developers-gallery">{nit_gallery_html}</div>
             
-            <p class="developers-institution-copy" style="text-align:justify; margin-bottom:10px;">
+            <p class="developers-institution-copy" style="text-align:left; margin-bottom:10px;">
                 The <b>National Institute of Technology Calicut (NIT Calicut)</b>, located in Kozhikode, Kerala, is an Institute of National Importance established under the National Institutes of Technology Act, 2007. The Institute was originally established in 1961 as the Calicut Regional Engineering College (CREC) and was subsequently transformed into a National Institute of Technology in 2002. Funded by the Government of India, NIT Calicut is a prominent technical education and research institution offering undergraduate, postgraduate and doctoral programmes across various disciplines of engineering, science, technology and management. The Institute promotes advanced research, interdisciplinary collaboration and technology development through its academic departments, research centres and collaborations with industries and research organisations.
             </p>
-            <p class="developers-institution-copy" style="text-align:justify; margin-bottom:10px;">
+            <p class="developers-institution-copy" style="text-align:left; margin-bottom:10px;">
                 The Department of Civil Engineering is one of the oldest academic departments of NIT Calicut, having been established alongside the inception of the Calicut Regional Engineering College in 1961. The Department has evolved into a multidisciplinary academic and research centre offering undergraduate, postgraduate and doctoral programmes in several specialised areas of civil engineering. Its academic and research domains include Structural Engineering, Geotechnical Engineering, Water Resources Engineering, Transportation Engineering, Offshore and Coastal Engineering, and Environmental Engineering. The Department undertakes research, consultancy, testing and technology-oriented activities addressing contemporary engineering challenges.
             </p>
-            <p class="developers-institution-copy" style="text-align:justify; margin-bottom:10px;">
+            <p class="developers-institution-copy" style="text-align:left; margin-bottom:10px;">
                 The Environmental Engineering specialisation within the Department of Civil Engineering encompasses multidisciplinary areas of research and education, including water and wastewater treatment, environmental pollution control, solid and hazardous waste management, environmental monitoring, environmental impact assessment, and sustainable environmental management. The research activities integrate fundamental environmental sciences with engineering principles, analytical investigations and technological approaches to address complex environmental problems. The Department also promotes doctoral research, sponsored research projects, consultancy and interdisciplinary collaborations to advance scientific knowledge and develop practical solutions to environmental challenges.
             </p>
-            <p class="developers-institution-copy" style="text-align:justify; margin:0;">
+            <p class="developers-institution-copy" style="text-align:left; margin:0;">
                 The academic and research expertise of the Environmental Engineering specialisation provides a relevant foundation for research involving environmental contamination, contaminant transport, environmental risk assessment and remediation technologies. These research domains are particularly relevant to the development of scientific and computational decision-support tools for contaminated-site assessment and risk-based remediation prioritisation.
             </p>
         </div>

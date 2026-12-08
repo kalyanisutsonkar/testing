@@ -39,11 +39,20 @@ def load_base_css():
     p {
         font-family: 'Verdana', Geneva, sans-serif !important;
         font-size: 0.75rem !important;
-        line-height: 1.2 !important;
+        line-height: 1.45 !important;
         color: #1D1D1F !important;
         text-align: justify !important;
+        text-justify: inter-word;
         margin-top: 0 !important;
         margin-bottom: 16px !important;
+    }
+
+    /* Route changes rebuild these page roots. Avoid restarting entrance fades
+       and blur animations on every navigation; keep hover transitions intact. */
+    .intended-page *, .framework-page *, .developers-page *,
+    .limitations-hero *, .evolving-hero *, .module2-priority-row,
+    .module2-tie-conclusion {
+        animation: none !important;
     }
 
     /* Main Headings */
@@ -107,7 +116,7 @@ def load_base_css():
     .main .block-container,
     [data-testid="stMainBlockContainer"],
     div[data-testid="stAppViewBlockContainer"] {
-        max-width: 100% !important;
+        max-width: none !important;
         width: 100% !important;
         padding-top: 0.2rem !important;
         padding-bottom: 0.5rem !important;
@@ -117,15 +126,13 @@ def load_base_css():
         margin-right: 0 !important;
         min-height: unset !important;
     }
-    /* Give the calculation modules consistent page gutters and a centered canvas. */
-    .main .block-container:has(.crisp-engine-page-marker),
-    [data-testid="stMainBlockContainer"]:has(.crisp-engine-page-marker),
-    div[data-testid="stAppViewBlockContainer"]:has(.crisp-engine-page-marker) {
-        width: 100% !important;
-        max-width: 1760px !important;
-        box-sizing: border-box !important;
-        padding-left: clamp(16px, 2.2vw, 36px) !important;
-        padding-right: clamp(16px, 2.2vw, 36px) !important;
+    /* Keep the shared navbar and hero edge-to-edge. Add gutters only to
+       Streamlit elements that follow the calculation engine marker. */
+    [data-testid="stMainBlockContainer"]:has(.crisp-engine-page-marker)
+    div[data-testid="stElementContainer"]:has(.crisp-engine-page-marker)
+    ~ div[data-testid="stElementContainer"] {
+        width: calc(100% - clamp(32px, 3.2vw, 60px)) !important;
+        max-width: none !important;
         margin-left: auto !important;
         margin-right: auto !important;
     }
@@ -393,7 +400,7 @@ def load_base_css():
         color: #475569 !important;
         line-height: 1.5 !important;
         margin-bottom: 9px !important;
-        text-align: left !important;
+        text-align: justify !important;
     }
     .crisp-module-desc-prioritisation {
         font-size: 0.74rem !important;
@@ -435,7 +442,7 @@ def load_base_css():
         color: #FFFFFF !important;
         line-height: 1.45 !important;
         margin: 0 !important;
-        text-align: left !important;
+        text-align: justify !important;
     }
 
     /* =========================================================
@@ -753,6 +760,211 @@ def load_base_css():
 
 def load_nav_css():
     pass
+
+
+def load_theme_css(dark_mode=False):
+    """Apply the selected app-wide theme; hero artwork is intentionally preserved."""
+    if not dark_mode:
+        render_html('<div class="crisp-theme-light" aria-hidden="true"></div>')
+        return
+
+    render_html("""
+    <div class="crisp-theme-dark" aria-hidden="true"></div>
+    <style>
+      .stApp:has(.crisp-theme-dark),
+      .stApp:has(.crisp-theme-dark) [data-testid="stAppViewContainer"],
+      .stApp:has(.crisp-theme-dark) [data-testid="stMain"] {
+        background:#101a18 !important; color:#e5efeb !important;
+      }
+      .stApp:has(.crisp-theme-dark) [data-testid="stMarkdownContainer"] p,
+      .stApp:has(.crisp-theme-dark) [data-testid="stWidgetLabel"] p,
+      .stApp:has(.crisp-theme-dark) label,
+      .stApp:has(.crisp-theme-dark) .stCaption,
+      .stApp:has(.crisp-theme-dark) [data-testid="stMarkdownContainer"] li {
+        color:#d7e5df !important;
+      }
+      .stApp:has(.crisp-theme-dark) h1,
+      .stApp:has(.crisp-theme-dark) h2,
+      .stApp:has(.crisp-theme-dark) h3,
+      .stApp:has(.crisp-theme-dark) h4,
+      .stApp:has(.crisp-theme-dark) .apple-section-title,
+      .stApp:has(.crisp-theme-dark) .card-title,
+      .stApp:has(.crisp-theme-dark) .card-subtitle-bold { color:#d7e5df !important; }
+      .stApp:has(.crisp-theme-dark) .crisp-v2 { background:#101a18 !important; color:#e5efeb !important; }
+      .stApp:has(.crisp-theme-dark) .crisp-v2 .crisp-wordmark,
+      .stApp:has(.crisp-theme-dark) .crisp-v2 .crisp-brand-copy h1,
+      .stApp:has(.crisp-theme-dark) .crisp-v2 .crisp-brand-copy p,
+      .stApp:has(.crisp-theme-dark) .crisp-v2 .crisp-tagline,
+      .stApp:has(.crisp-theme-dark) .intended-wordmark,
+      .stApp:has(.crisp-theme-dark) .intended-brand-copy h1,
+      .stApp:has(.crisp-theme-dark) .intended-brand-copy p,
+      .stApp:has(.crisp-theme-dark) .intended-tagline,
+      .stApp:has(.crisp-theme-dark) .limitations-hero-wordmark,
+      .stApp:has(.crisp-theme-dark) .limitations-hero-copy h1,
+      .stApp:has(.crisp-theme-dark) .limitations-hero-copy p,
+      .stApp:has(.crisp-theme-dark) .limitations-hero-tagline,
+      .stApp:has(.crisp-theme-dark) .evolving-hero-wordmark,
+      .stApp:has(.crisp-theme-dark) .evolving-hero-copy h1,
+      .stApp:has(.crisp-theme-dark) .evolving-hero-copy p,
+      .stApp:has(.crisp-theme-dark) .evolving-hero-tagline { color:#073f35 !important; }
+      .stApp:has(.crisp-theme-dark) .crisp-v2 .crisp-section-title { color:#d7e5df !important; }
+      .stApp:has(.crisp-theme-dark) .crisp-v2 .crisp-feature strong { color:#e5efeb !important; }
+      .stApp:has(.crisp-theme-dark) .crisp-v2 .crisp-feature span { color:#c4d6ce !important; }
+      .stApp:has(.crisp-theme-dark) .crisp-v2 .crisp-feature img { filter:none !important; mix-blend-mode:normal !important; }
+      .stApp:has(.crisp-theme-dark) .crisp-card,
+      .stApp:has(.crisp-theme-dark) .apple-card,
+      .stApp:has(.crisp-theme-dark) .crisp-feature,
+      .stApp:has(.crisp-theme-dark) .crisp-objective,
+      .stApp:has(.crisp-theme-dark) [data-testid="stVerticalBlockBorderWrapper"],
+      .stApp:has(.crisp-theme-dark) div[style*="background:#FFFFFF"],
+      .stApp:has(.crisp-theme-dark) div[style*="background: #FFFFFF"],
+      .stApp:has(.crisp-theme-dark) div[style*="background:#FBFBFD"],
+      .stApp:has(.crisp-theme-dark) div[style*="background: #FBFBFD"],
+      .stApp:has(.crisp-theme-dark) div[style*="background:#fff"],
+      .stApp:has(.crisp-theme-dark) div[style*="background: #fff"],
+      .stApp:has(.crisp-theme-dark) div[style*="background:rgba(255,255,255"] {
+        background:#192622 !important; color:#e5efeb !important; border-color:#315148 !important;
+      }
+      .stApp:has(.crisp-theme-dark) [data-testid="stDataFrame"],
+      .stApp:has(.crisp-theme-dark) [data-testid="stTable"] { filter:brightness(.84) saturate(.85); }
+      .stApp:has(.crisp-theme-dark) input,
+      .stApp:has(.crisp-theme-dark) textarea,
+      .stApp:has(.crisp-theme-dark) [data-baseweb="select"] > div,
+      .stApp:has(.crisp-theme-dark) [data-baseweb="input"] > div {
+        background:#172521 !important; color:#edf7f2 !important; border-color:#49645b !important;
+      }
+      .stApp:has(.crisp-theme-dark) [data-baseweb="popover"] > div,
+      .stApp:has(.crisp-theme-dark) [role="listbox"] { background:#192622 !important; color:#edf7f2 !important; }
+      .stApp:has(.crisp-theme-dark) .card-subtitle,
+      .stApp:has(.crisp-theme-dark) .crisp-card p,
+      .stApp:has(.crisp-theme-dark) .apple-card p { color:#d7e5df !important; }
+      .stApp:has(.crisp-theme-dark) .crisp-v2 .crisp-overview h2,
+      .stApp:has(.crisp-theme-dark) .crisp-v2 .crisp-objective h3 { color:#d7e5df !important; }
+      .stApp:has(.crisp-theme-dark) .intended-page { background:#101a18 !important; color:#e5efeb !important; }
+      .stApp:has(.crisp-theme-dark) .intended-content {
+        background:#192622 !important; border-color:#315148 !important; box-shadow:0 5px 18px rgba(0,0,0,.22) !important;
+      }
+      .stApp:has(.crisp-theme-dark) .intended-audience-card {
+        background:#22332e !important; border-color:#3a554b !important; box-shadow:0 3px 10px rgba(0,0,0,.16) !important;
+      }
+      .stApp:has(.crisp-theme-dark) .intended-heading,
+      .stApp:has(.crisp-theme-dark) .intended-card-title h3 { color:#e5efeb !important; }
+      .stApp:has(.crisp-theme-dark) .intended-label { color:#9bd7b8 !important; }
+      .stApp:has(.crisp-theme-dark) .intended-intro,
+      .stApp:has(.crisp-theme-dark) .intended-audience-card p,
+      .stApp:has(.crisp-theme-dark) .intended-info { color:#c8d8d1 !important; }
+      .stApp:has(.crisp-theme-dark) .intended-divider { border-top-color:#3a554b !important; }
+      .stApp:has(.crisp-theme-dark) .intended-icon { background:#2b3d36 !important; border-color:#49645a !important; }
+      .stApp:has(.crisp-theme-dark) .card-divider { background:#355148 !important; }
+      .stApp:has(.crisp-theme-dark) [data-testid="stAlert"] {
+        filter:none !important; background:#eaf2f5 !important; border:1px solid #b8cbd2 !important; color:#20363d !important;
+      }
+      .stApp:has(.crisp-theme-dark) [data-testid="stAlert"] p,
+      .stApp:has(.crisp-theme-dark) [data-testid="stAlert"] span,
+      .stApp:has(.crisp-theme-dark) [data-testid="stAlert"] [data-testid="stMarkdownContainer"],
+      .stApp:has(.crisp-theme-dark) [data-testid="stAlertContent"] { color:#20363d !important; }
+      .stApp:has(.crisp-theme-dark) [data-testid="stButton"] button,
+      .stApp:has(.crisp-theme-dark) [data-testid="stDownloadButton"] button { color:#f6fffb !important; }
+      /* Keep text and controls readable on pages that use inline light-theme colors. */
+      .stApp:has(.crisp-theme-dark) .developers-page .developers-title,
+      .stApp:has(.crisp-theme-dark) .developers-page .developers-section-title,
+      .stApp:has(.crisp-theme-dark) .developers-page .developers-summary,
+      .stApp:has(.crisp-theme-dark) .developers-page .developers-institution-copy,
+      .stApp:has(.crisp-theme-dark) .developers-page .developers-intro,
+      .stApp:has(.crisp-theme-dark) .developers-page [style*="color:#1D1D1F"],
+      .stApp:has(.crisp-theme-dark) .developers-page [style*="color:#1E3A8A"] { color:#e5efeb !important; }
+      .stApp:has(.crisp-theme-dark) .developers-page [style*="color:#064E3B"] { color:#9bd7b8 !important; }
+      .stApp:has(.crisp-theme-dark) .developers-page [style*="color:#4B5563"],
+      .stApp:has(.crisp-theme-dark) .developers-page [style*="color:#6B7280"] { color:#bdcec6 !important; }
+      .stApp:has(.crisp-theme-dark) .developers-page .developers-team-card,
+      .stApp:has(.crisp-theme-dark) .developers-page .developers-institution,
+      .stApp:has(.crisp-theme-dark) .developers-page div[style*="background:#F9FAFB"],
+      .stApp:has(.crisp-theme-dark) .developers-page div[style*="background:#F3F4F6"] {
+        background:#1b2a25 !important; border-color:#36564a !important;
+      }
+      .stApp:has(.crisp-theme-dark) .developers-page .developers-gallery img { filter:brightness(.92); }
+      /* Disclaimer and evolving-initiative copy is rendered with inline colors. */
+      .stApp:has(.crisp-theme-dark) main [style*="color:#1D1D1F"],
+      .stApp:has(.crisp-theme-dark) main [style*="color:#374151"],
+      .stApp:has(.crisp-theme-dark) main [style*="color:#334155"],
+      .stApp:has(.crisp-theme-dark) main [style*="color:#111827"],
+      .stApp:has(.crisp-theme-dark) main [style*="color:#1E293B"],
+      .stApp:has(.crisp-theme-dark) main [style*="color:#12372D"] { color:#d7e5df !important; }
+      .stApp:has(.crisp-theme-dark) main [style*="color:#4B5563"],
+      .stApp:has(.crisp-theme-dark) main [style*="color:#6B7280"],
+      .stApp:has(.crisp-theme-dark) main [style*="color:#64748B"],
+      .stApp:has(.crisp-theme-dark) main [style*="color:#475569"] { color:#bdcec6 !important; }
+      .stApp:has(.crisp-theme-dark) main [style*="color:#064E3B"] { color:#a7dfbd !important; }
+      .stApp:has(.crisp-theme-dark) main [style*="color:#166534"] { color:#a7e7bd !important; }
+      .stApp:has(.crisp-theme-dark) main [style*="color:#854D0E"],
+      .stApp:has(.crisp-theme-dark) main [style*="color:#78350F"] { color:#f4c879 !important; }
+      .stApp:has(.crisp-theme-dark) main [style*="color:#1D4ED8"],
+      .stApp:has(.crisp-theme-dark) main [style*="color:#1E3A8A"] { color:#a9c8ff !important; }
+      /* Re-tone Module II's inline status and guidance panels for the dark canvas. */
+      .stApp:has(.crisp-theme-dark) main div[style*="background:#F8FAFC"] { background:#1b2a25 !important; border-color:#3d554b !important; }
+      .stApp:has(.crisp-theme-dark) main div[style*="background:#F0FDF4"] { background:#19352a !important; border-color:#32684b !important; }
+      .stApp:has(.crisp-theme-dark) main div[style*="background:#EFF6FF"] { background:#1d2b3c !important; border-color:#405a77 !important; }
+      .stApp:has(.crisp-theme-dark) main div[style*="background:#FFFBEB"] { background:#382e1d !important; border-color:#715626 !important; }
+      /* Preserve the bright image hero text and its original light-background palette. */
+      .stApp:has(.crisp-theme-dark) .evolving-hero-copy h1,
+      .stApp:has(.crisp-theme-dark) .evolving-hero-copy p,
+      .stApp:has(.crisp-theme-dark) .evolving-hero-wordmark,
+      .stApp:has(.crisp-theme-dark) .evolving-hero-tagline { color:#073f35 !important; }
+      .stApp:has(.crisp-theme-dark) .modules-page { color:#d7e5df !important; }
+      .stApp:has(.crisp-theme-dark) .module-card { background:#192622 !important; border-color:#36564a !important; }
+      .stApp:has(.crisp-theme-dark) .module-heading { color:#e5efeb !important; }
+      .stApp:has(.crisp-theme-dark) .module-description { color:#c8d8d1 !important; }
+      .stApp:has(.crisp-theme-dark) .module-chip { background:#21372e !important; color:#bce8ce !important; }
+      .stApp:has(.crisp-theme-dark) .module-card:nth-child(2) .module-chip { background:#26364a !important; color:#c4d8ff !important; }
+      /* Module selection buttons and form controls need a dark inactive state. */
+      .stApp:has(.crisp-theme-dark) [data-testid="stButton"] button[kind="secondary"],
+      .stApp:has(.crisp-theme-dark) [data-testid="stBaseButton-secondary"] {
+        background:#1b3029 !important; color:#e5efeb !important; border:1px solid #45675a !important;
+      }
+      .stApp:has(.crisp-theme-dark) [data-testid="stButton"] button[kind="secondary"] p,
+      .stApp:has(.crisp-theme-dark) button[data-testid="stBaseButton-secondary"] p { color:#e5efeb !important; }
+      .stApp:has(.crisp-theme-dark) [data-testid="stButton"] button[kind="secondary"]:hover,
+      .stApp:has(.crisp-theme-dark) [data-testid="stBaseButton-secondary"]:hover {
+        background:#254238 !important; color:#ffffff !important; border-color:#5d8b73 !important;
+      }
+      .stApp:has(.crisp-theme-dark) input::placeholder,
+      .stApp:has(.crisp-theme-dark) textarea::placeholder { color:#9aada4 !important; opacity:1 !important; }
+      .stApp:has(.crisp-theme-dark) [data-testid="stMarkdownContainer"] a { color:#75d6a0 !important; }
+      .stApp:has(.crisp-theme-dark) [style*="color:#86868B" i] { color:#bdcec6 !important; }
+      .stApp:has(.crisp-theme-dark) .required-selection-card {
+        background:linear-gradient(110deg,#382f1e 0%,#30291d 100%) !important;
+        border-color:#80632d !important; border-left-color:#e0a93f !important; box-shadow:0 5px 16px rgba(0,0,0,.2) !important;
+      }
+      .stApp:has(.crisp-theme-dark) .required-selection-heading { color:#ffe0a0 !important; }
+      .stApp:has(.crisp-theme-dark) .required-selection-copy { color:#e8ca8d !important; }
+      .stApp:has(.crisp-theme-dark) .required-selection-badge { background:#59451d !important; color:#ffe08a !important; }
+      /* The radio choices and info alerts use pale surfaces, so give them dark text. */
+      .stApp:has(.crisp-theme-dark) div[data-testid="stRadio"] div[role="radiogroup"] {
+        background:#eaf0f2 !important; border-color:#c5d1d4 !important; box-shadow:none !important;
+      }
+      .stApp:has(.crisp-theme-dark) div[data-testid="stRadio"] div[role="radiogroup"] label,
+      .stApp:has(.crisp-theme-dark) div[data-testid="stRadio"] div[role="radiogroup"] label p,
+      .stApp:has(.crisp-theme-dark) div[data-testid="stRadio"] div[role="radiogroup"] label span,
+      .stApp:has(.crisp-theme-dark) div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) * { color:#172b26 !important; }
+      .stApp:has(.crisp-theme-dark) button:disabled,
+      .stApp:has(.crisp-theme-dark) button[disabled],
+      .stApp:has(.crisp-theme-dark) button[aria-disabled="true"] {
+        background:#35433d !important; background-color:#35433d !important; border:1px solid #52675d !important;
+        color:#d2ded8 !important; opacity:1 !important; box-shadow:none !important;
+      }
+      .stApp:has(.crisp-theme-dark) button:disabled p,
+      .stApp:has(.crisp-theme-dark) button[disabled] p,
+      .stApp:has(.crisp-theme-dark) button[aria-disabled="true"] p { color:#d2ded8 !important; opacity:1 !important; }
+      .stApp:has(.crisp-theme-dark) input:disabled,
+      .stApp:has(.crisp-theme-dark) textarea:disabled,
+      .stApp:has(.crisp-theme-dark) [aria-disabled="true"] input {
+        background:#24312c !important; color:#aebdb5 !important; border-color:#45564e !important; opacity:1 !important;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .stApp:has(.crisp-theme-dark) * { scroll-behavior:auto !important; }
+      }
+    </style>
+    """)
 
 def load_all_styles():
     load_base_css()

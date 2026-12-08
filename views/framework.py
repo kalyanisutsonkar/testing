@@ -29,13 +29,13 @@ def render():
             <div style="font-size:0.95rem; font-weight:750; color:#064E3B; margin-bottom:6px;">
                 Scientific Foundation
             </div>
-            <p style="font-size:0.70rem; line-height:1.2rem; color:#374151; margin-bottom:6px; text-align:justify;">
+            <p style="font-size:0.70rem; line-height:1.2rem; color:#374151; margin-bottom:6px; text-align:left;">
                 <span style="font-weight:600;">CRISP (Contaminated Site Risk Intelligence and Site Prioritization Engine)</span> is designed and developed on the principles of quantitative human health risk assessment for contaminated sites. The scientific framework integrates contaminant concentrations in environmental media, human exposure characteristics and contaminant-specific toxicological properties to evaluate potential health risks arising from exposure to environmental contaminants.
             </p>
-            <p style="font-size:0.70rem; line-height:1.2rem; color:#374151; margin-bottom:6px; text-align:justify;">
+            <p style="font-size:0.70rem; line-height:1.2rem; color:#374151; margin-bottom:6px; text-align:left;">
                 The framework follows established human health risk assessment principles, comprising exposure assessment, toxicity assessment and risk characterisation. These components are integrated through mathematical models to estimate potential non-carcinogenic and carcinogenic risks associated with exposure to contaminants at contaminated sites.
             </p>
-            <p style="font-size:0.70rem; line-height:1.2rem; color:#374151; margin:0; text-align:justify;">
+            <p style="font-size:0.70rem; line-height:1.2rem; color:#374151; margin:0; text-align:left;">
                 In addition to individual site risk assessment, CRISP incorporates a separate computational framework for comparative evaluation and prioritisation of multiple contaminated sites.
             </p>
         </div>
@@ -47,7 +47,7 @@ def render():
             <div style="font-size:0.95rem; font-weight:750; color:#064E3B; margin-bottom:6px;">
                 Human Health Risk Assessment Framework
             </div>
-            <p style="font-size:0.70rem; line-height:1.2rem; color:#374151; margin-bottom:8px; text-align:justify;">
+            <p style="font-size:0.70rem; line-height:1.2rem; color:#374151; margin-bottom:8px; text-align:left;">
                 The human health risk assessment framework adopted in CRISP follows three principal components: exposure assessment, toxicity assessment and risk characterisation.
             </p>
 
@@ -57,10 +57,10 @@ def render():
                     <div style="font-weight:700; color:#1D1D1F; font-size:0.85rem; margin-bottom:4px;">
                         Exposure Assessment
                     </div>
-                    <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:6px; text-align:justify;">
+                    <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:6px; text-align:left;">
                         Exposure assessment involves estimating the potential exposure of human receptors to contaminants present in environmental media. It considers contaminant concentrations, exposure pathways, receptor characteristics and exposure-related parameters to quantify potential contaminant intake.
                     </p>
-                    <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin:0; text-align:justify;">
+                    <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin:0; text-align:left;">
                         Chronic Daily Intake (CDI) is estimated using the applicable exposure assessment equations and user-defined input parameters. The calculations account for relevant exposure factors, including exposure frequency, exposure duration, exposure time and receptor-specific characteristics, as applicable to the selected exposure scenario.
                     </p>
                 </div>
@@ -70,7 +70,7 @@ def render():
                     <div style="font-weight:700; color:#1D1D1F; font-size:0.85rem; margin-bottom:4px;">
                         Toxicity Assessment
                     </div>
-                    <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:6px; text-align:justify;">
+                    <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:6px; text-align:left;">
                         Toxicity assessment involves identifying the toxicological characteristics of individual contaminants and selecting appropriate toxicity reference values for risk estimation.
                     </p>
                     <div style="margin-bottom:6px; font-size:0.70rem; color:#374151; font-weight:600;">The principal toxicological parameters incorporated in CRISP include:</div>
@@ -89,14 +89,14 @@ def render():
                     <div style="font-weight:700; color:#1D1D1F; font-size:0.85rem; margin-bottom:4px;">
                         Risk Characterisation
                     </div>
-                    <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:8px; text-align:justify;">
+                    <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:8px; text-align:left;">
                         Risk characterisation integrates the estimated exposure levels with the corresponding toxicological reference values to quantify potential health risks. The principal risk indicators incorporated in CRISP are:
                     </p>
 
                     <!-- HQ -->
                     <div style="background:#FFFFFF; border:1px solid rgba(0,0,0,0.06); border-radius:8px; padding:10px 12px; margin-bottom:8px;">
                         <div style="font-weight:700; color:#064E3B; font-size:0.80rem; margin-bottom:4px;">Hazard Quotient (HQ)</div>
-                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:4px; text-align:justify;">
+                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:4px; text-align:left;">
                             HQ represents the ratio of estimated contaminant exposure to the applicable non-carcinogenic toxicity reference value. It provides an indication of the potential for non-carcinogenic adverse health effects associated with exposure to an individual contaminant through a specific exposure pathway.
                         </p>
                         <p style="font-size:0.70rem; color:#1D1D1F; margin-bottom:3px; font-weight:600;">The Hazard Quotient is calculated as:</p>
@@ -118,7 +118,7 @@ def render():
                     <!-- HI -->
                     <div style="background:#FFFFFF; border:1px solid rgba(0,0,0,0.06); border-radius:8px; padding:10px 12px; margin-bottom:8px;">
                         <div style="font-weight:700; color:#064E3B; font-size:0.80rem; margin-bottom:4px;">Hazard Index (HI)</div>
-                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:4px; text-align:justify;">
+                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:4px; text-align:left;">
                             HI represents the cumulative non-carcinogenic hazard obtained by aggregating relevant Hazard Quotients. It facilitates the evaluation of potential combined non-carcinogenic hazards arising from multiple contaminants and/or exposure pathways, according to the implemented aggregation approach.
                         </p>
                         <p style="font-size:0.70rem; color:#1D1D1F; margin-bottom:3px; font-weight:600;">The Hazard Index is calculated by summing the relevant Hazard Quotients:</p>
@@ -133,7 +133,7 @@ def render():
                     <!-- CR -->
                     <div style="background:#FFFFFF; border:1px solid rgba(0,0,0,0.06); border-radius:8px; padding:10px 12px; margin-bottom:8px;">
                         <div style="font-weight:700; color:#064E3B; font-size:0.80rem; margin-bottom:4px;">Carcinogenic Risk (CR)</div>
-                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:4px; text-align:justify;">
+                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:4px; text-align:left;">
                             CR estimates the potential incremental lifetime Carcinogenic Risk associated with exposure to carcinogenic contaminants. It is derived by integrating the estimated exposure with the corresponding carcinogenic toxicity parameter.
                         </p>
                         <p style="font-size:0.70rem; color:#1D1D1F; margin-bottom:3px; font-weight:600;">Carcinogenic Risk is calculated as:</p>
@@ -196,11 +196,11 @@ def render():
                         <div style="font-weight:700; color:#1D1D1F; font-size:0.85rem; margin-bottom:6px;">
                             Deterministic Computational Approach
                         </div>
-                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:6px; text-align:justify;">
+                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:6px; text-align:left;">
 The deterministic computational approach provides a structured and reproducible framework for estimating human health risks based on established mathematical relationships and predefined computational equations. In this approach, contaminant concentrations, exposure parameters, exposure scenarios and toxicological reference values are provided as input variables. The computational framework utilizes these inputs to estimate contaminant intake or exposure levels through the applicable exposure pathways and subsequently derives the corresponding human health risk indicators.                        </p>
-                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:6px; text-align:justify;">
+                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:6px; text-align:left;">
 The computational framework applies predefined equations to estimate contaminant intake and derive the corresponding risk indicators. The resulting outputs are determined by the selected input values, exposure scenarios and model assumptions.                        </p>
-                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin:0; text-align:justify;">
+                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin:0; text-align:left;">
 The deterministic approach provides a reproducible assessment framework, allowing users to examine how variations in contaminant concentrations and exposure parameters influence the calculated risk estimates.                        </p>
                     </div>
 
@@ -208,13 +208,13 @@ The deterministic approach provides a reproducible assessment framework, allowin
                         <div style="font-weight:700; color:#1D1D1F; font-size:0.85rem; margin-bottom:6px;">
                             Stochastic Approach
                         </div>
-                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:6px; text-align:justify;">
+                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:6px; text-align:left;">
                             The stochastic approach extends the deterministic framework by incorporating probability distributions for selected input parameters to account for their variability and uncertainty in human health risk assessment.
                         </p>
-                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:6px; text-align:justify;">
+                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin-bottom:6px; text-align:left;">
 Unlike the deterministic approach, which generally represents input parameters using single specified values, the stochastic framework allows selected parameters to vary within defined probability distributions. These distributions represent the assumed range and likelihood of possible values for the respective input parameters.
                         </p>
-                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin:0; text-align:justify;">
+                        <p style="font-size:0.70rem; line-height:1.2rem; color:#4B5563; margin:0; text-align:left;">
                             CRISP employs Monte Carlo simulation to repeatedly sample values from the assigned probability distributions and perform the corresponding exposure and risk calculations. Through multiple simulation iterations, the approach generates a distribution of potential risk estimates rather than a single deterministic result.
 The resulting probability distributions provide additional insight into the variability and uncertainty associated with the estimated risk. Statistical descriptors, including the mean, median and selected percentiles, can be used to characterize the simulated risk distributions, subject to the statistical outputs implemented in the current version.
 This approach facilitates a probabilistic interpretation of risk estimates and enables users to examine the range of possible outcomes under the specified model assumptions and input distributions. It also provides an additional dimension for understanding how variability in selected exposure and other input parameters may influence the resulting risk characterization.

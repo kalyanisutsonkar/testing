@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
-      html, body { margin: 0; padding: 0; width: 100%; background: transparent; }
-      body { color: #17352f; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+      html, body { margin: 0; padding: 0; width: 100%; overflow: visible; background: transparent; }
+      body { min-height: 100px; color: #182334; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
     </style>
   </head>
   <body>
@@ -13,51 +13,66 @@
     <script>
       (() => {
         const root = document.getElementById("root");
+        let eventSequence = 0;
         const send = (type, payload) => window.parent.postMessage({
           isStreamlitMessage: true,
           type,
           ...payload,
         }, "*");
-        const setHeight = () => send("streamlit:setFrameHeight", {
-          height: Math.ceil(document.documentElement.scrollHeight),
-        });
+        const setHeight = (height) => send("streamlit:setFrameHeight", { height });
         const setValue = (value) => send("streamlit:setComponentValue", {
-          value,
+          value: { ...value, eventId: `${Date.now()}-${++eventSequence}` },
           dataType: "json",
-        });
-        const resizeObserver = window.ResizeObserver ? new ResizeObserver(setHeight) : null;
-
-        root.addEventListener("click", (event) => {
-          const link = event.target.closest("a");
-          if (!link || !root.contains(link)) return;
-          const url = new URL(link.getAttribute("href") || "", window.location.href);
-          const nav = url.searchParams.get("nav");
-          if (!nav) return;
-          event.preventDefault();
-          if (url.searchParams.get("launch") === "1") {
-            const module = url.searchParams.get("module") === "2" ? "Module 2" : "Module 1";
-            setValue({ type: module === "Module 2" ? "launch_module2" : "launch_module1", value: nav });
-          } else {
-            setValue({ type: "nav", value: nav });
-          }
         });
 
         function render(args) {
+          root._navbarResizeObserver?.disconnect();
           root.innerHTML = args.html || "";
-          root.querySelectorAll("img").forEach((image) => image.addEventListener("load", setHeight));
-          if (resizeObserver) {
-            resizeObserver.disconnect();
-            resizeObserver.observe(root);
+          const navbar = root.querySelector(".crisp-reference-navbar");
+          if (!navbar) {
+            setHeight(1);
+            return;
           }
-          setHeight();
-          requestAnimationFrame(setHeight);
+
+          navbar.addEventListener("click", (event) => {
+            const themeButton = event.target.closest(".crisp-nav-theme");
+            if (themeButton && navbar.contains(themeButton)) {
+              setValue({ type: "theme", value: !navbar.classList.contains("dark-theme") });
+              return;
+            }
+            const link = event.target.closest("a");
+            if (!link || !navbar.contains(link)) return;
+            event.preventDefault();
+            const href = link.getAttribute("href") || "";
+            const query = new URL(href, window.location.href).searchParams;
+            if (link.classList.contains("crisp-nav-launch")) {
+              setValue({ type: "launch", value: "An Evolving Initiative" });
+            } else if (link.classList.contains("crisp-profile-logout")) {
+              setValue({ type: "account", value: "logout" });
+            } else {
+              const nav = query.get("nav");
+              if (nav) setValue({ type: "nav", value: nav });
+            }
+          });
+
+          const profileMenu = navbar.querySelector(".crisp-profile-menu");
+          const updateHeight = () => {
+            const navbarHeight = Math.ceil(navbar.getBoundingClientRect().height);
+            const menuExtra = profileMenu?.open ? Math.ceil(profileMenu.scrollHeight) : 0;
+            setHeight(navbarHeight + menuExtra);
+          };
+          profileMenu?.addEventListener("toggle", updateHeight);
+          root._navbarResizeObserver = new ResizeObserver(updateHeight);
+          root._navbarResizeObserver.observe(navbar);
+          window.addEventListener("resize", updateHeight);
+          updateHeight();
         }
 
         window.addEventListener("message", (event) => {
           if (event.data?.type === "streamlit:render") render(event.data.args || {});
         });
         send("streamlit:componentReady", { apiVersion: 1 });
-        send("streamlit:setFrameHeight", { height: 1 });
+        setHeight(100);
       })();
     </script>
   </body>

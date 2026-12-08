@@ -75,7 +75,7 @@ def render():
       .intended-info-icon {{ display:inline-flex; width:1.65em; height:1.65em; align-items:center; justify-content:center; border-radius:50%; background:#075b43; color:#fff; font-size:.9em; font-weight:800; flex:0 0 auto; }}
       .intended-info {{ color:#263e39; font-size:clamp(10px,.78vw,13px); white-space:nowrap; }}
       .intended-info b {{ display:inline-flex; align-items:center; justify-content:center; width:1.2em; height:1.2em; color:#fff; background:#075b43; border-radius:50%; margin-right:.25em; }}
-      .intended-intro {{ margin:.75vw 0 .8vw !important; color:#243431 !important; font-size:clamp(10px,.8vw,13px) !important; line-height:1.42 !important; text-align:left !important; }}
+      .intended-intro {{ margin:.75vw 0 .8vw !important; color:#243431 !important; font-size:clamp(12px,.8vw,13px) !important; line-height:1.5 !important; text-align:justify !important; text-justify:inter-word; }}
       .intended-divider {{ border:0; border-top:1px solid #d6e3de; margin:.85vw 0 .9vw; }}
       .intended-label {{ margin:0 0 .7vw; color:#07543f; font-size:clamp(10px,.78vw,13px); font-weight:750; text-transform:uppercase; }}
       .intended-cards {{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.85vw; }}
@@ -91,7 +91,7 @@ def render():
       .intended-icon img {{ transition:transform .22s ease; }}
       .intended-audience-card:hover .intended-icon img {{ transform:scale(1.08) rotate(-3deg); }}
       .intended-card-title h3 {{ margin:0 !important; color:#172623 !important; font-size:clamp(11px,.88vw,14px) !important; line-height:1.25 !important; font-weight:750 !important; }}
-      .intended-audience-card p {{ margin:0 !important; color:#26332f !important; font-size:clamp(9px,.72vw,11px) !important; line-height:1.34 !important; text-align:justify !important; }}
+      .intended-audience-card p {{ margin:0 !important; color:#26332f !important; font-size:clamp(11px,.72vw,12px) !important; line-height:1.45 !important; text-align:justify !important; text-justify:inter-word; }}
       @media(max-width:760px) {{
         .intended-hero {{ height:130px; }} .intended-hero-brand {{ margin-left:4%; }} .intended-mark {{ width:54px; height:65px; margin-right:5px; }} .intended-wordmark {{ font-size:42px; margin-right:8px; }} .intended-brand-copy {{ padding-left:8px; }} .intended-brand-copy h1 {{ font-size:12px !important; }} .intended-brand-copy p {{ font-size:7px !important; white-space:normal; }} .intended-tagline {{ left:30%; font-size:10px; }}
         .intended-content {{ padding:12px; }} .intended-cards {{ grid-template-columns:1fr; gap:9px; }} .intended-audience-card {{ min-height:0; padding:10px; }} .intended-heading {{ font-size:15px !important; }} .intended-info {{ font-size:10px; }}

@@ -44,6 +44,13 @@
 
         function render(args) {
           root.innerHTML = args.html || "";
+          const page = root.querySelector(".modules-page");
+          if (page && !window.__crispModuleEntrancePlayed) {
+            window.__crispModuleEntrancePlayed = true;
+            if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+              page.classList.add("crisp-motion-enabled");
+            }
+          }
           root.querySelectorAll("img").forEach((image) => image.addEventListener("load", setHeight));
           if (resizeObserver) {
             resizeObserver.disconnect();

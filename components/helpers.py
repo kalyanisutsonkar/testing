@@ -1,4 +1,5 @@
 import base64
+import json
 import os
 import re
 import numpy as np
@@ -34,13 +35,64 @@ def get_base64_image(image_path):
             return None
     return None
 
-def render_html(html_str):
+def render_html(html_str, unsafe_allow_javascript=False):
     clean_lines = [line.strip() for line in html_str.splitlines() if line.strip()]
     clean_html = "\n".join(clean_lines)
     if hasattr(st, "html"):
-        st.html(clean_html)
+        if unsafe_allow_javascript:
+            try:
+                st.html(clean_html, unsafe_allow_javascript=True)
+            except TypeError:
+                # Keep compatibility with Streamlit versions whose st.html API
+                # predates the explicit JavaScript option.
+                st.html(clean_html)
+        else:
+            st.html(clean_html)
     else:
         st.markdown(clean_html, unsafe_allow_html=True)
+
+
+def render_page_reveals(page_key, selectors):
+    """Reveal page cards once on route changes, without replaying on widget reruns."""
+    if not selectors:
+        return
+    render_html(f"""
+    <style>
+      @keyframes crispPageReveal {{ from {{ opacity:0; transform:translate3d(0,16px,0); }} to {{ opacity:1; transform:translate3d(0,0,0); }} }}
+      .crisp-scroll-pending.is-visible {{ animation:crispPageReveal 600ms cubic-bezier(.22,1,.36,1) both !important; animation-delay:calc(var(--crisp-reveal-index, 0) * 90ms) !important; }}
+      @media(prefers-reduced-motion:reduce) {{ .crisp-scroll-pending {{ opacity:1 !important; transform:none !important; animation:none !important; }} }}
+    </style>
+    <script>
+      (() => {{
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+        const routeKey = {json.dumps(str(page_key))};
+        let previousRoute = window.__crispMotionRoute;
+        try {{ previousRoute = sessionStorage.getItem('crisp-motion-route') || previousRoute; }} catch (_) {{}}
+        if (previousRoute === routeKey) return;
+        window.__crispMotionRoute = routeKey;
+        try {{ sessionStorage.setItem('crisp-motion-route', routeKey); }} catch (_) {{}}
+
+        const selectors = {json.dumps(list(selectors))};
+        const items = [];
+        selectors.forEach((selector) => items.push(...document.querySelectorAll(selector)));
+        if (!items.length) return;
+        const observer = new IntersectionObserver((entries) => {{
+          entries.forEach((entry) => {{
+            if (!entry.isIntersecting) return;
+            const item = entry.target;
+            item.classList.add('is-visible');
+            item.addEventListener('animationend', () => item.classList.remove('crisp-scroll-pending', 'is-visible'), {{once:true}});
+            observer.unobserve(item);
+          }});
+        }}, {{threshold:0.08, rootMargin:'0px 0px -3% 0px'}});
+        items.forEach((item, index) => {{
+          item.style.setProperty('--crisp-reveal-index', Math.min(index, 5));
+          item.classList.add('crisp-scroll-pending');
+          observer.observe(item);
+        }});
+      }})();
+    </script>
+    """, unsafe_allow_javascript=True)
 
 def format_plain_friendly(val):
     if val == 0:

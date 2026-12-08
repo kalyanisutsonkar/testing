@@ -8,9 +8,11 @@ import streamlit as st
 from components.helpers import render_html, format_plain_friendly, get_base64_image
 from config import BASE_DIR
 from data.toxicity_db import TOXICITY_DATABASE
+from data.cpcb_air import fetch_cpcb_records, station_options, station_snapshot, reference_unit_for, get_api_key, INDIAN_STATES
 from data.health_db import HEALTH_IMPLICATIONS_DATABASE, get_health_implication_for_chem
 from data.remediation_db import GROUNDWATER_REMEDIATION_DATABASE, get_groundwater_remedy_for_chem
 from calculations.risk import compute_risk, compute_risk_multi_medium, compute_stochastic_monte_carlo_multi, compute_stochastic_monte_carlo_multi_medium, get_s_toxicity_score, compute_s_population, compute_s_pathway, compute_s_vulnerability, compute_sps, compute_multi_site_ranking
+from calculations.units import BASE_CONCENTRATION_UNITS, CONCENTRATION_UNITS, from_base_concentration, to_base_concentration
 from reports.export_reports import generate_module1_pdf_report
 from views.module2 import render_module_2
 
@@ -98,7 +100,7 @@ def render():
             </div>
             <div class="card-divider"></div>
 
-            <div style="font-size:0.95rem; line-height:1.8; color:#1D1D1F; text-align:justify;">
+            <div style="font-size:0.95rem; line-height:1.8; color:#1D1D1F; text-align:justify; text-justify:inter-word;">
                 <p style="margin-bottom:14px;">
                     CRISP V1.0 represents a significant foundational step towards providing an integrated scientific decision-support platform for contaminated-site risk assessment and prioritisation. It is an initial effort to bring established scientific methodologies and computational approaches together within a unified and accessible platform. The present version establishes the foundational framework through two principal modules: Human Health Risk Assessment and Contaminated Site Prioritisation.
                 </p>
@@ -135,7 +137,7 @@ def render():
             </div>
             <div class="card-divider" style="margin-bottom:22px;"></div>
 
-            <div style="font-size:0.92rem; line-height:1.8; color:#374151; text-align:justify;">
+            <div style="font-size:0.92rem; line-height:1.8; color:#374151; text-align:justify; text-justify:inter-word;">
                 <div style="margin-bottom:18px;">
                     <div style="font-weight:700; color:#064E3B; font-size:0.98rem; margin-bottom:6px;">1. Purpose and Decision-Support Scope</div>
                     <p style="margin:0;">
@@ -592,13 +594,11 @@ def render():
                 with col_p3:
                     with st.container(border=True):
                         st.markdown("<span style='font-size:0.84rem; font-weight:700; color:#064E3B;'>Averaging Time</span>", unsafe_allow_html=True)
-                        val_at_nc = st.number_input(
-                            "Averaging Time (Non-Carcinogenic), AT_nc (days)",
-                            min_value=365.0, max_value=36500.0,
-                            value=float(val_ed * 365.0), step=365.0,
-                            disabled=(not is_custom),
-                            key=f"param_at_nc_{age_key_slug}_{'c' if is_custom else 'd'}",
-                            help=f"AT_nc = ED × 365 days = {val_ed:.0f} × 365 = {val_ed * 365.0:,.0f} days"
+                        val_at_nc = float(val_ed) * 365.0
+                        st.metric(
+                            "Non-carcinogenic averaging time, ATnc",
+                            f"{val_at_nc:,.0f} days",
+                            help="Derived as exposure duration (ED) × 365 days, so it stays consistent when ED changes.",
                         )
                         val_at_c = st.number_input(
                             "Averaging Time (Carcinogenic), AT_c (days)",
@@ -612,13 +612,6 @@ def render():
                             st.caption(f"Air averaging times: ATnc = {val_ed * 365.0 * 24.0:,.0f} hours · ATca = 613,200 hours")
         else:
             # STOCHASTIC PROBABILITY DISTRIBUTION PARAMETERS
-            st.markdown("**Stochastic Model — Exposure Probability Distributions (Community / Study Area)**")
-            render_html("""
-            <div style="font-size:0.84rem; color:#6E6E73; margin-bottom:12px;">
-                Specify statistical distributions for population receptors. A 10,000-iteration Monte Carlo simulation will generate realistic risk percentiles (P50, P95) and exceedance probabilities.
-            </div>
-            """)
-
             stoch_param_mode = st.radio(
                 "Distribution Parameter Mode (Required)",
                 ["Default (Standard Reference Distributions — Frozen)", "Custom (Site-Specific Probability Distributions — Editable)"],
@@ -829,9 +822,9 @@ def render():
                 st.session_state.setdefault(count_key, 1)
                 st.session_state.setdefault(confirmed_key, False)
                 with st.container(border=True):
-                    st.markdown(f"**{medium_label} contaminants**")
+                    st.markdown("**Enter number of contaminants**")
                     if not st.session_state[confirmed_key]:
-                        col_num, col_confirm, _ = st.columns([1.5, 2.2, 4.3])
+                        col_num, col_confirm, _ = st.columns([0.8, 1.25, 2.2], gap="medium", vertical_alignment="bottom")
                         with col_num:
                             selected_count = st.number_input(
                                 f"{medium_label} contaminant count", min_value=1, max_value=20,
@@ -839,12 +832,12 @@ def render():
                                 key=f"input_num_chems_{medium_key}_v2",
                             )
                         with col_confirm:
-                            if st.button("Show Concentration Rows", type="primary", key=f"btn_confirm_chems_{medium_key}_v2"):
+                            if st.button("Click to Enter Concentrations", type="primary", key=f"btn_confirm_chems_{medium_key}_v2"):
                                 st.session_state[count_key] = selected_count
                                 st.session_state[confirmed_key] = True
                                 st.rerun()
                     else:
-                        col_status, col_change, _ = st.columns([2.5, 1.5, 4])
+                        col_status, col_change = st.columns([1.4, 1], gap="medium", vertical_alignment="center")
                         with col_status:
                             render_html(f'<div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:9px 14px;font-weight:700;color:#166534;">{medium_label}: {st.session_state[count_key]} contaminants configured</div>')
                         with col_change:
@@ -858,6 +851,208 @@ def render():
 
         counts_confirmed = bool(selected_media) and all(confirmed_media_counts.values())
         if counts_confirmed:
+            # CPCB source context stays separate from the primary manual inputs.
+            if m_air and p_air_inh:
+                with st.expander("Fetch Live CPCB Air Quality Data", expanded=False):
+                    api_key = get_api_key()
+                    st.caption("Choose a state and city to query only that location. AQI/index values are shown separately; only readings with explicit concentration units can populate CRISP's mg/m³ Air inputs.")
+                    if not api_key:
+                        st.warning("CPCB live lookup is not configured. Manual air concentration entry remains available below.")
+                    else:
+                        _location_hint = site_loc.rsplit(",", 1)[-1].strip() if site_loc.strip() else ""
+                        st.session_state.setdefault("cpcb_city_input", _location_hint)
+                        _loc_col1, _loc_col2 = st.columns([1, 1.4])
+                        with _loc_col1:
+                            _state = st.selectbox(
+                                "State", INDIAN_STATES, index=None,
+                                placeholder="Select state", key="cpcb_state_v2",
+                            )
+                        with _loc_col2:
+                            _city = st.text_input(
+                                "City (or district)", key="cpcb_city_input",
+                                placeholder="e.g. Nagpur",
+                            ).strip()
+                        _find_col, _refresh_col = st.columns([1, 1])
+                        with _find_col:
+                            _find_stations = st.button(
+                                "Find CPCB stations", type="primary",
+                                key="cpcb_find_stations_v2",
+                                disabled=not (_state and _city),
+                            )
+                        with _refresh_col:
+                            _refresh_stations = st.button(
+                                "Refresh live data",
+                                key="cpcb_refresh_stations_v2",
+                                disabled=not (_state and _city),
+                            )
+                        _replace_existing = st.checkbox(
+                            "Replace existing air values when populating",
+                            value=False, key="cpcb_replace_existing_v2",
+                        )
+                        if _find_stations or _refresh_stations:
+                            st.session_state.pop("cpcb_selected_readings", None)
+                            if _refresh_stations:
+                                fetch_cpcb_records.clear()
+                            with st.spinner(
+                                f"Contacting CPCB for {_city}, {_state}. This can take several seconds; manual entry remains available below."
+                            ):
+                                st.session_state["cpcb_fetch_result"] = fetch_cpcb_records(
+                                    api_key, _state, _city
+                                )
+                            st.session_state["cpcb_fetch_location"] = (_state, _city)
+                        _fetch = st.session_state.get("cpcb_fetch_result", {})
+                        _fetch_location = st.session_state.get("cpcb_fetch_location")
+                        if _fetch_location != (_state, _city):
+                            _fetch = {}
+                        if _fetch.get("stale"):
+                            st.warning(
+                                f"Live request failed. Showing this city's saved snapshot from "
+                                f"{_fetch.get('cached_at', 'unknown time')}. Verify its freshness. "
+                                f"{_fetch.get('error', '')}"
+                            )
+                        elif _fetch.get("error"):
+                            st.warning(f"{_fetch['error']} Manual entry is still available below.")
+                        _records = _fetch.get("records", [])
+                        _stations = station_options(_records, _state or "", _city) if _records else []
+                        if _stations and _fetch_location == (_state, _city):
+                            st.success(
+                                f"Found {len(_stations)} station(s) for {_city}, {_state}. "
+                                "Choose a station below to inspect its readings."
+                            )
+                            st.markdown("**CPCB station pollutant averages**")
+                            _reported_city_rows = []
+                            for _row in _records:
+                                _average = _row.get("avg_value")
+                                if _average in (None, "", "NA", "null"):
+                                    _average = _row.get("pollutant_avg")
+                                if _average in (None, "", "NA", "null"):
+                                    continue
+                                _reported_city_rows.append({
+                                    "Monitoring station": _row.get("station", ""),
+                                    "Pollutant": _row.get("pollutant_id", ""),
+                                    "Reported average": _average,
+                                    "API-reported unit": _row.get("pollutant_unit") or _row.get("unit") or "Not supplied",
+                                    "CPCB standard unit (reference)": reference_unit_for(_row.get("pollutant_id")),
+                                    "Last update": _row.get("last_update", "Not supplied"),
+                                })
+                            if _reported_city_rows:
+                                st.dataframe(
+                                    _reported_city_rows,
+                                    hide_index=True,
+                                    use_container_width=True,
+                                )
+                                st.caption(
+                                    "The API omits the unit on these records. The CPCB standard unit column is a "
+                                    "parameter reference only; it does not verify the unit or meaning of this reading. "
+                                    "Values stay out of risk inputs unless the API supplies an explicit unit."
+                                )
+                            else:
+                                st.info("CPCB returned station metadata but no pollutant averages for this city.")
+                        if _fetch_location == (_state, _city) and not _records and not _fetch.get("error"):
+                            st.info("No stations were returned for that state and city. Check spelling and try again.")
+                        _station = None
+                        if _stations:
+                            _station = st.selectbox(
+                                "Monitoring Station", _stations, index=None,
+                                placeholder="Select monitoring station",
+                                key="cpcb_station_v2",
+                            )
+                            if st.button("Show station data", key="cpcb_show_station_v2"):
+                                st.session_state["cpcb_selected_readings"] = station_snapshot(
+                                    _records, _state, _city, _station
+                                )
+                        _live = st.session_state.get("cpcb_selected_readings")
+                        if _live and (
+                            _live.get("station") != _station
+                            or _live.get("city", "").casefold() != _city.casefold()
+                            or _live.get("state", "").casefold() != (_state or "").casefold()
+                        ):
+                            _live = None
+                        if _live:
+                            _snapshot_status = "Saved snapshot" if _fetch.get("stale") else "Live snapshot"
+                            st.success(
+                                f"{_snapshot_status} · **{_live['station']}** · {_live['city']}, {_live['state']} "
+                                f"· Station update: {_live['updated']} · {_live['source']}"
+                            )
+                            if _live["concentrations"]:
+                                _conc_rows = [
+                                    {"Pollutant": name, "Concentration (mg/m³)": val["value_mg_m3"],
+                                     "Reported as": f"{val['raw_value']:g} {val['raw_unit']}"}
+                                    for name, val in _live["concentrations"].items()
+                                ]
+                                st.markdown("**Measured pollutant concentrations**")
+                                st.dataframe(_conc_rows, hide_index=True, use_container_width=True)
+                            if _live.get("reported_values"):
+                                _reported_rows = [
+                                    {"Pollutant": name, "Reported average": value["value"],
+                                     "API-reported unit": value["raw_unit"],
+                                     "CPCB standard unit (reference)": value["reference_unit"],
+                                     "Risk input": "Manual value required"}
+                                    for name, value in _live["reported_values"].items()
+                                ]
+                                st.markdown("**Pollutant averages reported by CPCB**")
+                                st.dataframe(_reported_rows, hide_index=True, use_container_width=True)
+                                st.info(
+                                    "The CPCB standard unit is a reference for the pollutant type; this API response "
+                                    "does not attach a unit to the reported average. These readings cannot be copied "
+                                    "into risk inputs. Enter a measured site concentration in the manual fields below."
+                                )
+                            elif not _live["concentrations"]:
+                                st.info(
+                                    "No pollutant readings with explicit concentration units were returned. "
+                                    "Enter site-specific concentrations manually for risk calculations."
+                                )
+                            if _live["index_values"]:
+                                _index_rows = [
+                                    {"Pollutant/index": name, "Reported index value": value,
+                                     "Use in risk calculation": "No — index is not a concentration"}
+                                    for name, value in _live["index_values"].items()
+                                ]
+                                st.markdown("**AQI/index reference values (not concentrations)**")
+                                st.dataframe(_index_rows, hide_index=True, use_container_width=True)
+                            if _live["unsupported_units"]:
+                                st.caption(
+                                    "Not converted because the reported units are unsupported: "
+                                    + ", ".join(f"{name} ({unit})" for name, unit in _live["unsupported_units"].items())
+                                )
+                            _eligible_live = {
+                                name: value for name, value in _live["readings"].items()
+                                if name in air_chem_names
+                            }
+                            if _eligible_live:
+                                st.caption(
+                                    "Populate is limited to pollutants with CRISP inhalation toxicity parameters: "
+                                    + ", ".join(sorted(_eligible_live))
+                                    + ". Other station readings remain reference data."
+                                )
+                                if st.button("Populate Air Concentrations", key="cpcb_populate_air_v2"):
+                                    _filled, _skipped = 0, 0
+                                    for _i in range(int(st.session_state.get("num_chems_air", 0))):
+                                        _chem_key = f"chem_select_{'stoch_' if is_stochastic else ''}air_v4_{_i}"
+                                        _chem = st.session_state.get(_chem_key)
+                                        if _chem not in _eligible_live:
+                                            continue
+                                        _unit_key = f"chem_unit_{'stoch_' if is_stochastic else ''}air_{_i}_v1"
+                                        _selected_unit = st.session_state.get(_unit_key, "mg/m³")
+                                        _target_key = f"chem_mean_air_{_i}_v5" if is_stochastic else f"chem_conc_air_{_i}_v5"
+                                        if st.session_state.get(_target_key) is None or _replace_existing:
+                                            st.session_state[_target_key] = from_base_concentration(
+                                                _eligible_live[_chem], "air", _selected_unit
+                                            )
+                                            _filled += 1
+                                        else:
+                                            _skipped += 1
+                                    st.session_state["cpcb_populate_message"] = (
+                                        f"Filled {_filled} air input(s)."
+                                        + (f" Left {_skipped} existing value(s) unchanged." if _skipped else "")
+                                        + (" Enter standard deviation manually for stochastic mode." if is_stochastic and _filled else "")
+                                    )
+                                    st.rerun()
+                            elif _live["readings"]:
+                                st.info("Raw concentrations are shown above, but none match an air chemical with CRISP inhalation toxicity benchmarks. Choose a supported chemical and enter its concentration manually.")
+                        _populate_message = st.session_state.pop("cpcb_populate_message", None)
+                        if _populate_message:
+                            st.success(_populate_message)
             render_html('<div class="card-divider"></div>')
             render_html('<div class="apple-section-title">Contaminant Concentration Input</div>')
             mode_badge = "Stochastic Simulation" if is_stochastic else "Deterministic Screening"
@@ -882,9 +1077,13 @@ def render():
             air_chem_names = [
                 name for name, tox in TOXICITY_DATABASE.items()
                 if tox.get("rfc") is not None and float(tox["rfc"]) > 0
-                and ((tox.get("iur") is not None and float(tox["iur"]) > 0)
-                     or tox.get("iur_range") is not None)
             ]
+            if m_air and p_air_inh:
+                st.caption(
+                    f"{len(air_chem_names)} chemicals have an inhalation reference concentration (RfC) for non-cancer screening. "
+                    "This is the supported subset of the toxicity database; chemicals without a validated RfC are excluded. "
+                    "Cancer risk is calculated only when an inhalation unit risk (IUR) is available."
+                )
             for medium_key, medium_label, concentration_unit, _ in selected_media:
                 medium_count = st.session_state[f"num_chems_{medium_key}"]
                 st.markdown(f"#### {medium_label} contaminants ({medium_count})")
@@ -914,35 +1113,53 @@ def render():
                                     placeholder="Choose a value from the supplied range",
                                     key=f"air_iur_choice_{'stoch_' if is_stochastic else ''}{i}_v1",
                                 )
-                            else:
+                            elif air_tox.get("iur") is not None and float(air_tox["iur"]) > 0:
                                 air_iur_choice = float(air_tox["iur"])
+                            if air_iur_choice is None:
+                                st.caption("This chemical supports inhalation HQ, but has no IUR in the current toxicity database; cancer risk will be marked not assessed.")
+                        unit_key = f"chem_unit_{'stoch_' if is_stochastic else ''}{medium_key}_{i}_v1"
+                        input_unit = st.selectbox(
+                            f"Concentration unit entered ({medium_label.lower()})",
+                            options=list(CONCENTRATION_UNITS[medium_key]),
+                            key=unit_key,
+                            help=f"CRISP converts this value to {BASE_CONCENTRATION_UNITS[medium_key]} before calculating risk.",
+                        )
                         if is_stochastic:
                             c_mean_val = st.number_input(
-                                f"Mean concentration ({concentration_unit})",
-                                min_value=0.0001, value=0.05, step=0.001, format="%.4f",
-                                key=f"chem_mean_{medium_key}_{i}_v4",
-                                help=f"Mean measured {medium_label.lower()} concentration.",
+                                f"Mean concentration ({input_unit})",
+                                min_value=1e-12, value=None, step=0.001, format="%.6g",
+                                key=f"chem_mean_{medium_key}_{i}_v5",
+                                help=f"Enter the mean measured concentration in {input_unit}; CRISP converts it to {BASE_CONCENTRATION_UNITS[medium_key]}.",
                             )
                             c_sd_val = st.number_input(
-                                f"Standard deviation ({concentration_unit})",
-                                min_value=0.0001, value=0.02, step=0.001, format="%.4f",
-                                key=f"chem_sd_{medium_key}_{i}_v4",
-                                help=f"Standard deviation of the measured {medium_label.lower()} concentration.",
+                                f"Standard deviation ({input_unit})",
+                                min_value=0.0, value=None, step=0.001, format="%.6g",
+                                key=f"chem_sd_{medium_key}_{i}_v5",
+                                help=f"Enter 0 only when the concentration is treated as fixed; units are converted to {BASE_CONCENTRATION_UNITS[medium_key]}.",
                             )
                             stoch_inputs_by_medium[medium_key].append({
-                                "name": chem_selected, "c_mean": c_mean_val, "c_sd": c_sd_val,
+                                "name": chem_selected,
+                                "c_mean": to_base_concentration(c_mean_val, medium_key, input_unit),
+                                "c_sd": to_base_concentration(c_sd_val, medium_key, input_unit),
+                                "reported_c_mean": c_mean_val, "reported_c_sd": c_sd_val,
+                                "input_unit": input_unit,
+                                "base_unit": BASE_CONCENTRATION_UNITS[medium_key],
                                 **({"iur": air_iur_choice} if medium_key == "air" else {}),
                             })
                         else:
-                            conc_val = st.number_input(
-                                f"Concentration ({concentration_unit})",
-                                min_value=0.0, value=0.0,
-                                step=0.000001 if medium_key == "air" else 1.0,
-                                format="%.6g" if medium_key == "air" else "%.2f",
-                                key=f"chem_conc_{medium_key}_{i}_v4",
+                            conc_input = st.number_input(
+                                f"Measured concentration ({input_unit})",
+                                min_value=0.0, value=None,
+                                step=0.000001 if input_unit in {"mg/m³", "µg/m³"} else 0.001,
+                                format="%.6g",
+                                key=f"chem_conc_{medium_key}_{i}_v5",
+                                help=f"Enter the measured value in {input_unit}; CRISP converts it to {BASE_CONCENTRATION_UNITS[medium_key]} before calculation.",
                             )
+                            conc_val = to_base_concentration(conc_input, medium_key, input_unit)
                             user_inputs_by_medium[medium_key].append({
                                 "name": chem_selected, "conc": conc_val,
+                                "reported_conc": conc_input, "input_unit": input_unit,
+                                "base_unit": BASE_CONCENTRATION_UNITS[medium_key],
                                 **({"iur": air_iur_choice} if medium_key == "air" else {}),
                             })
 
@@ -951,7 +1168,7 @@ def render():
         stoch_chem_inputs = [item for medium in active_calculation_media for item in stoch_inputs_by_medium[medium]]
         selected_chemical_names = [name for medium in active_calculation_media for name in selected_names_by_medium[medium]]
         deterministic_inputs_ready = all(
-            all(item.get("name") for item in user_inputs_by_medium[medium])
+            all(item.get("name") and item.get("conc") is not None for item in user_inputs_by_medium[medium])
             for medium in active_calculation_media
         )
         stochastic_inputs_ready = all(
@@ -998,7 +1215,8 @@ def render():
             if m_air and p_air_inh:
                 air_rows = stoch_inputs_by_medium["air"] if is_stochastic else user_inputs_by_medium["air"]
                 air_iur_choices_ready = all(
-                    item.get("iur") is not None and float(item["iur"]) > 0
+                    not TOXICITY_DATABASE.get(item.get("name"), {}).get("iur_range")
+                    or (item.get("iur") is not None and float(item["iur"]) > 0)
                     for item in air_rows
                 )
             else:
@@ -1017,7 +1235,7 @@ def render():
             readiness_items.extend([
                 ("Confirm a separate contaminant count for every selected medium", counts_confirmed),
                 ("Select a contaminant in every medium-specific row", contaminants_selected),
-                ("Choose an IUR value for any ranged Air benchmark", air_iur_choices_ready),
+                ("Choose an IUR when the toxicity database provides a range", air_iur_choices_ready),
                 ("Use each contaminant only once within each medium", contaminants_unique),
                 ("Enter concentration values for all rows", stochastic_inputs_ready if is_stochastic else deterministic_inputs_ready),
             ])
@@ -1190,14 +1408,17 @@ def render():
                     """
 
                     # CR row
-                    det_cr_str = f"{r['det_cr']:.2e}".replace("e-05", " × 10⁻⁵").replace("e-04", " × 10⁻⁴").replace("e-06", " × 10⁻⁶").replace("e-03", " × 10⁻³")
-                    p50_cr_str = f"{r['p50_cr']:.2e}".replace("e-05", " × 10⁻⁵").replace("e-04", " × 10⁻⁴").replace("e-06", " × 10⁻⁶").replace("e-03", " × 10⁻³")
-                    p95_tag = " (Crosses 10⁻⁴)" if r['p95_cr'] > 1e-4 else ""
-                    p95_cr_str = f"<span class='{'pill-danger' if r['p95_cr'] > 1e-4 else 'pill-safe'}'>{r['p95_cr']:.2e}{p95_tag}</span>".replace("e-05", " × 10⁻⁵").replace("e-04", " × 10⁻⁴").replace("e-06", " × 10⁻⁶").replace("e-03", " × 10⁻³")
-                    exc_cr_str = f"<b>{r['exc_cr_cpcb']:.1f}%</b> exceed 10⁻⁵ (CPCB)<br/><b>{r['exc_cr_usepa']:.1f}%</b> exceed 10⁻⁴ (USEPA)"
-                    cr_share_str = _format_monte_carlo_share(
-                        r, "sim_cr", sim_cr_total_for_table, cr_p95_index_for_table
-                    )
+                    if not r.get("cr_assessed", True):
+                        det_cr_str = p50_cr_str = p95_cr_str = exc_cr_str = cr_share_str = "Not assessed · cancer slope factor unavailable"
+                    else:
+                        det_cr_str = f"{r['det_cr']:.2e}".replace("e-05", " × 10⁻⁵").replace("e-04", " × 10⁻⁴").replace("e-06", " × 10⁻⁶").replace("e-03", " × 10⁻³")
+                        p50_cr_str = f"{r['p50_cr']:.2e}".replace("e-05", " × 10⁻⁵").replace("e-04", " × 10⁻⁴").replace("e-06", " × 10⁻⁶").replace("e-03", " × 10⁻³")
+                        p95_tag = " (Crosses 10⁻⁴)" if r['p95_cr'] > 1e-4 else ""
+                        p95_cr_str = f"<span class='{'pill-danger' if r['p95_cr'] > 1e-4 else 'pill-safe'}'>{r['p95_cr']:.2e}{p95_tag}</span>".replace("e-05", " × 10⁻⁵").replace("e-04", " × 10⁻⁴").replace("e-06", " × 10⁻⁶").replace("e-03", " × 10⁻³")
+                        exc_cr_str = f"<b>{r['exc_cr_cpcb']:.1f}%</b> exceed 10⁻⁵ (CPCB)<br/><b>{r['exc_cr_usepa']:.1f}%</b> exceed 10⁻⁴ (USEPA)"
+                        cr_share_str = _format_monte_carlo_share(
+                            r, "sim_cr", sim_cr_total_for_table, cr_p95_index_for_table
+                        )
 
                     table_rows_html += f"""
                     <tr>
@@ -1447,7 +1668,24 @@ def render():
                 st.download_button(
                     "Export Module 1 Risk Assessment Result as PDF",
                     data=generate_module1_pdf_report(
-                        s_res, effective_site_id, "Stochastic", supported_exposure_pathways
+                        s_res, effective_site_id, "Stochastic", supported_exposure_pathways,
+                        assessment_details={
+                            "Parameter mode": stoch_param_mode,
+                            "Receptor group": "Group 1: Adult (≥ 18 yrs)",
+                            "Body weight distribution": f"Normal: mean {stoch_bw_mean:g} kg; SD {stoch_bw_sd:g} kg",
+                            "Exposure duration distribution": f"Uniform: {stoch_ed_min:g}–{stoch_ed_max:g} years",
+                            "Exposure frequency distribution": f"Triangular: min {stoch_ef_min:g}, most likely {stoch_ef_mode:g}, max {stoch_ef_max:g} days/year",
+                            "Soil ingestion rate": f"Lognormal: mean {stoch_ir_soil_mean:g}, SD {stoch_ir_soil_sd:g} mg/day" if m_soil else None,
+                            "Water intake rate": f"Lognormal: mean {stoch_ir_water_mean:g}, SD {stoch_ir_water_sd:g} L/day" if m_water else None,
+                            "Air exposure time": f"{air_et_distribution}; {air_receptor_setting}" if m_air and p_air_inh else None,
+                            "Measured contaminant concentrations": "; ".join(
+                                f"{medium.title()}: {item.get('name') or 'Unselected'} — mean "
+                                f"{item.get('reported_c_mean') if item.get('reported_c_mean') is not None else 'blank'}, SD "
+                                f"{item.get('reported_c_sd') if item.get('reported_c_sd') is not None else 'blank'} {item.get('input_unit', BASE_CONCENTRATION_UNITS[medium])} "
+                                f"(calculation unit: {BASE_CONCENTRATION_UNITS[medium]})"
+                                for medium in active_calculation_media for item in stoch_inputs_by_medium[medium]
+                            ),
+                        },
                     ),
                     file_name="CRISP_Module_I_Stochastic_Risk_Assessment.pdf",
                     mime="application/pdf",
@@ -1464,6 +1702,12 @@ def render():
 
                 total_cr = res.get('combined_cr', 0.0)
                 hi_value = res.get('combined_hi', 0.0)
+                if not res.get("cr_assessed", True):
+                    _missing_cr = ", ".join(res.get("cr_unassessed_chemicals", [])) or "one or more contaminants"
+                    st.warning(
+                        f"Carcinogenic risk is only partially assessed. No valid cancer slope factor is available for: {_missing_cr}. "
+                        "The displayed total CR includes assessed contaminants only; it is not a complete total."
+                    )
                 cr_interpretation = (
                     "below the lower end of the commonly used 10⁻⁶ to 10⁻⁴ risk-management range"
                     if total_cr < 1e-6 else
@@ -1477,7 +1721,8 @@ def render():
                     chemical = escape(str(item.get('chem', 'Contaminant')))
                     pathway_label = escape(str(item.get('medium', res.get('dominant_medium', 'Selected pathway'))))
                     hq = float(item.get('hq', 0.0))
-                    cr = float(item.get('cr', 0.0))
+                    cr_assessed = item.get("cr_assessed", True)
+                    cr = float(item.get('cr') or 0.0)
                     calculation_status = item.get("calculation_status")
                     hq_class = 'pill-danger' if hq >= 1.0 else 'pill-safe'
                     hq_status = 'Above screening benchmark' if hq >= 1.0 else 'At/below screening benchmark'
@@ -1485,9 +1730,9 @@ def render():
                     if calculation_status:
                         hq_cell = f"<b>{hq:.1f}</b>&nbsp; <span class='pill-safe'>{escape(str(calculation_status))}</span>"
                         cr_cell = f"<b>{cr:.1f}</b>&nbsp; <span class='pill-safe'>{escape(str(calculation_status))}</span>"
-                    elif item.get("medium") == "Water dermal" and not item.get("cr_assessed", True):
+                    elif not cr_assessed:
                         hq_cell = f"<b>{hq:.3g}</b>&nbsp; <span class='{hq_class}'>{hq_status}</span>"
-                        cr_cell = "<span class='pill-safe'>Not assessed · no oral cancer slope factor</span>"
+                        cr_cell = "<span style='display:inline-block; padding:4px 8px; border-radius:999px; background:#FEF3C7; color:#92400E;'>Not assessed · cancer slope factor unavailable</span>"
                     else:
                         hq_cell = f"<b>{hq:.3g}</b>&nbsp; <span class='{hq_class}'>{hq_status}</span>"
                         cr_cell = f"<b>{cr:.3e}</b>&nbsp; <span class=\"{cr_class}\">{'Above 10⁻⁴ range' if cr > 1e-4 else 'At/below 10⁻⁴ range'}</span>"
@@ -1553,7 +1798,8 @@ def render():
                     else:
                         continue
                     pathway_hq[category] = pathway_hq.get(category, 0.0) + max(0.0, float(item.get("hq", 0.0)))
-                    pathway_cr[category] = pathway_cr.get(category, 0.0) + max(0.0, float(item.get("cr", 0.0)))
+                    if item.get("cr_assessed", True) and item.get("cr") is not None:
+                        pathway_cr[category] = pathway_cr.get(category, 0.0) + max(0.0, float(item["cr"]))
 
                 def _share_label(part, whole, decimals=4):
                     if whole <= 0 or part <= 0:
@@ -1636,7 +1882,26 @@ def render():
                 st.download_button(
                     "Export Module 1 Risk Assessment Result as PDF",
                     data=generate_module1_pdf_report(
-                        res, effective_site_id, "Deterministic", supported_exposure_pathways
+                        res, effective_site_id, "Deterministic", supported_exposure_pathways,
+                        assessment_details={
+                            "Parameter mode": param_mode,
+                            "Receptor age group": age_group_choice,
+                            "Body weight (BW)": f"{val_bw:g} kg",
+                            "Exposure duration (ED)": f"{val_ed:g} years",
+                            "Exposure frequency (EF)": f"{val_ef:g} days/year",
+                            "Soil ingestion rate": f"{val_ir_soil:g} mg/day" if m_soil else None,
+                            "Water intake rate": f"{val_ir_water:g} L/day" if m_water else None,
+                            "Non-carcinogenic averaging time": f"{val_at_nc:g} days",
+                            "Carcinogenic averaging time": f"{val_at_c:g} days",
+                            "Air exposure time": f"{air_et_hours_det:g} hours/day; {air_receptor_setting}" if m_air and p_air_inh else None,
+                            "Measured contaminant concentrations": "; ".join(
+                                f"{medium.title()}: {item.get('name') or 'Unselected'} — "
+                                f"{item.get('reported_conc') if item.get('reported_conc') is not None else 'blank'} "
+                                f"{item.get('input_unit', BASE_CONCENTRATION_UNITS[medium])} "
+                                f"(calculation value: {item.get('conc') if item.get('conc') is not None else 'blank'} {BASE_CONCENTRATION_UNITS[medium]})"
+                                for medium in active_calculation_media for item in user_inputs_by_medium[medium]
+                            ),
+                        },
                     ),
                     file_name="CRISP_Module_I_Deterministic_Risk_Assessment.pdf",
                     mime="application/pdf",
