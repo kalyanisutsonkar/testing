@@ -491,19 +491,17 @@ def render():
                 val_at_c = 25550.0
             else:
                 if is_default:
-                    col_det_age, _ = st.columns([1.3, 1.2])
-                    with col_det_age:
-                        age_group_choice = st.selectbox(
-                            "Target Receptor Age Group (Required)",
-                            [
-                                "Group 1: Adult (≥ 18 yrs)",
-                                "Group 2: Youth / Adolescent (6 – 18 yrs)",
-                                "Group 3: Children (0 – 6 yrs)"
-                            ],
-                            index=None,
-                            placeholder="Select a receptor age group",
-                            key="det_age_group_select_v3"
-                        )
+                    age_group_choice = st.selectbox(
+                        "Target Receptor Age Group (Required)",
+                        [
+                            "Group 1: Adult (≥ 18 yrs)",
+                            "Group 2: Youth / Adolescent (6 – 18 yrs)",
+                            "Group 3: Children (0 – 6 yrs)"
+                        ],
+                        index=None,
+                        placeholder="Select a receptor age group",
+                        key="det_age_group_select_v3"
+                    )
                     age_group_selected = age_group_choice is not None
                     if not age_group_selected:
                         render_html('<div class="required-inline-note"><b>Required next:</b> Choose the target receptor age group to load its reference parameters before calculating risk.</div>')

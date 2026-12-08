@@ -217,8 +217,8 @@ def load_base_css():
         flex-direction: row !important;
         flex-wrap: nowrap !important;
         align-items: center !important;
-        justify-content: space-between !important;
-        gap: 12px !important;
+        justify-content: flex-start !important;
+        gap: 8px !important;
         background: #F1F5F9 !important;
         padding: 5px !important;
         border-radius: 9999px !important;
@@ -236,7 +236,7 @@ def load_base_css():
         transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
         border: 1px solid transparent !important;
         margin: 0 !important;
-        flex: 1 1 0 !important;
+        flex: 0 1 auto !important;
         min-width: 0 !important;
         display: flex !important;
         align-items: center !important;

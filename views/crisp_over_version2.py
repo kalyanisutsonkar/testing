@@ -92,8 +92,8 @@ def render():
       .crisp-more .crisp-less-label {{ display:none; }}
       .crisp-more[open] .crisp-less-label {{ display:inline; }}
       .crisp-more[open] .crisp-more-label {{ display:none; }}
-      .crisp-overview-more {{ margin-top:.7vw; padding-top:.2vw; animation:crispFadeUp .35s ease both; }}
-      .crisp-overview-more p {{ margin:.55vw 0 !important; }}
+      .crisp-overview-more {{ margin-top:0; padding-top:0; animation:crispFadeUp .35s ease both; }}
+      .crisp-overview-more p {{ margin:0 0 2px !important; }}
       .crisp-exposure {{ min-height:23.2vw; margin-top:0; padding:.6vw .85vw .5vw; display:flex; flex-direction:column; align-items:stretch; }}
       .crisp-exposure h3 {{ background:linear-gradient(90deg,#07543f,#137653); color:#fff; border-radius:999px; text-align:center; padding:.7vw .8vw; margin:0 0 .35vw; font-size:clamp(10px,.9vw,16px); font-weight:800; line-height:1.15; }}
       .crisp-diagram {{ position:relative; flex:1; min-height:0; height:clamp(220px,18.1vw,360px); overflow:visible; display:flex; justify-content:center; align-items:center; }}
